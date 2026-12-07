@@ -1,0 +1,11 @@
+<Extensions>
+  <desktop6:Extension
+    Category="windows.startupTask"
+    Executable="AuraWall.exe"
+    EntryPoint="Windows.FullTrustApplication">
+    <desktop6:StartupTask
+      TaskId="AuraWallStartupTask"
+      Enabled="false"
+      DisplayName="AuraWall - Plano de Fundo Animado" />
+  </desktop6:Extension>
+</Extensions>

@@ -1,0 +1,70 @@
+name: Sync Hostinger Server Branch
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - 'apps/server/**'
+      - 'packages/shared/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/sync-hostinger-server.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-hostinger-server
+  cancel-in-progress: true
+
+jobs:
+  build-and-sync:
+    runs-on: ubuntu-latest
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
+
+      - name: Run shared and server tests
+        run: npm run test
+
+      - name: Build standalone Hostinger server bundle
+        run: npm run package:hostinger
+
+      - name: Publish deploy bundle to hostinger-server branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE_SHA="${{ github.sha }}"
+          SHORT_SHA="${SOURCE_SHA:0:7}"
+
+          TMP_DIR="$(mktemp -d)"
+          cp -R deploy/hostinger-server/. "$TMP_DIR/"
+
+          cd "$TMP_DIR"
+          git init
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan hostinger-server
+          git add -A
+          git commit -m "chore(server): sync Hostinger bundle from master ($SHORT_SHA)"
+          git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+          git push --force origin hostinger-server

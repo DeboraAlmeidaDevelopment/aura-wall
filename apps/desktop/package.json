@@ -1,0 +1,38 @@
+{
+  "name": "@aurawall/desktop",
+  "version": "1.0.0",
+  "main": "dist-electron/main.cjs",
+  "scripts": {
+    "dev": "concurrently -k \"vite --port 5173\" \"node scripts/build-electron.mjs --watch\" \"wait-on tcp:5173 dist-electron/main.cjs && electron .\"",
+    "build:electron": "node scripts/build-electron.mjs",
+    "build:renderer": "vite build",
+    "build": "node scripts/generate-assets.mjs && npm run build:electron && npm run build:renderer",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json",
+    "package:win": "npm run build && electron-builder --win nsis --config electron-builder.yml",
+    "package:appx": "npm run build && electron-builder --win appx --config electron-builder.yml"
+  },
+  "dependencies": {
+    "@aurawall/shared": "*",
+    "koffi": "^2.9.2",
+    "lucide-react": "^0.475.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "uuid": "^11.0.5"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.4",
+    "@types/react": "^19.0.10",
+    "@types/react-dom": "^19.0.4",
+    "@vitejs/plugin-react": "^4.3.4",
+    "autoprefixer": "^10.4.20",
+    "concurrently": "^9.1.2",
+    "electron": "^35.0.0",
+    "electron-builder": "^25.1.8",
+    "esbuild": "^0.25.0",
+    "postcss": "^8.5.3",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.7.3",
+    "vite": "^6.1.0",
+    "wait-on": "^8.0.2"
+  }
+}

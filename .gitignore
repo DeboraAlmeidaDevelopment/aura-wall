@@ -1,0 +1,11 @@
+node_modules
+dist
+dist-electron
+release
+build-output
+deploy
+data
+*.log
+.env
+.DS_Store
+Thumbs.db

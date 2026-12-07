@@ -1,0 +1,40 @@
+appId: com.aurawall.studio
+productName: AuraWall
+copyright: Copyright © 2026 AuraWall Contributors
+directories:
+  output: release
+  buildResources: build
+files:
+  - dist/**/*
+  - dist-electron/**/*
+  - package.json
+asar: true
+asarUnpack:
+  - "**/*.node"
+  - "node_modules/koffi/**/*"
+win:
+  icon: build/icon.ico
+  target:
+    - target: appx
+      arch:
+        - x64
+    - target: nsis
+      arch:
+        - x64
+appx:
+  applicationId: AuraWallApp
+  identityName: 12345YourPublisher.AuraWall
+  publisher: CN=00000000-0000-0000-0000-000000000000
+  publisherDisplayName: AuraWall Studio
+  displayName: AuraWall
+  minVersion: 10.0.19041.0
+  languages:
+    - pt-BR
+    - en-US
+  addAutoLaunchExtension: true
+  customExtensionsPath: build/appx-extensions.xml
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true

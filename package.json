@@ -1,0 +1,29 @@
+{
+  "name": "aura-wall-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AuraWall - Papel de parede animado (GIF/Vídeo), proteção de tela e galeria comunitária para Windows / Microsoft Store",
+  "workspaces": [
+    "packages/shared",
+    "apps/server",
+    "apps/desktop"
+  ],
+  "scripts": {
+    "dev:server": "npm run dev --workspace=@aurawall/server",
+    "dev:desktop": "npm run dev --workspace=@aurawall/desktop",
+    "build:shared": "npm run build --workspace=@aurawall/shared",
+    "build:server": "npm run build --workspace=@aurawall/server",
+    "build:api": "npm run build:shared && npm run build:server",
+    "build:desktop": "npm run build --workspace=@aurawall/desktop",
+    "build": "npm run build:shared && npm run build:server && npm run build:desktop",
+    "start": "node apps/server/dist/index.js",
+    "package:hostinger": "npm run build:shared && npm run package:hostinger --workspace=@aurawall/server",
+    "package:win": "npm run build:shared && npm run package:win --workspace=@aurawall/desktop",
+    "package:appx": "npm run build:shared && npm run package:appx --workspace=@aurawall/desktop",
+    "typecheck": "npm run typecheck --workspace=@aurawall/shared && npm run typecheck --workspace=@aurawall/server && npm run typecheck --workspace=@aurawall/desktop",
+    "test": "npm run test --workspace=@aurawall/shared && npm run test --workspace=@aurawall/server"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}
