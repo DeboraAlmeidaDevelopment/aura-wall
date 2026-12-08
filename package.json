@@ -21,7 +21,7 @@
     "package:win": "npm run build:shared && npm run package:win --workspace=@aurawall/desktop",
     "package:appx": "npm run build:shared && npm run package:appx --workspace=@aurawall/desktop",
     "typecheck": "npm run typecheck --workspace=@aurawall/shared && npm run typecheck --workspace=@aurawall/server && npm run typecheck --workspace=@aurawall/desktop",
-    "test": "npm run test --workspace=@aurawall/shared && npm run test --workspace=@aurawall/server"
+    "test": "npm run build:shared && npm run test --workspace=@aurawall/shared && npm run test --workspace=@aurawall/server"
   },
   "engines": {
     "node": ">=22.0.0"
