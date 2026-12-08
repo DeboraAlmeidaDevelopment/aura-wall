@@ -43,7 +43,8 @@ const DEFAULT_SETTINGS: AppSettings = {
     backgroundColor: '#000000',
     brightness: 1,
   },
-  communityApiUrl: process.env.AURAWALL_API_URL || 'http://localhost:4000',
+  communityApiUrl:
+    process.env.AURAWALL_API_URL || 'https://peaceful-forestgreen-mink-60.hostingersite.com',
   adsConsentPersonalized: false,
   proAdFreeUnlocked: false,
 };
