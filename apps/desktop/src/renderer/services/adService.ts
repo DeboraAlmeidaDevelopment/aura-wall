@@ -32,5 +32,18 @@ export async function getActiveAdForSlot(
   if (remote.length > 0) {
     return remote[0];
   }
+  const normalizedBase = apiBaseUrl.trim().replace(/\/+$/, '');
+  if (normalizedBase && /^https?:\/\//i.test(normalizedBase)) {
+    if (slot === 'studio-footer') {
+      return {
+        ...HOUSE_FALLBACK_ADS[slot],
+        targetUrl: `${normalizedBase}/galeria`,
+      };
+    }
+    return {
+      ...HOUSE_FALLBACK_ADS[slot],
+      targetUrl: `${normalizedBase}/pro`,
+    };
+  }
   return HOUSE_FALLBACK_ADS[slot];
 }

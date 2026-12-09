@@ -1,4 +1,4 @@
-import koffi from 'koffi';
+import type KoffiModule from 'koffi';
 import type { DisplayBounds } from '@aurawall/shared';
 
 const GWL_STYLE = -16;
@@ -175,8 +175,19 @@ interface Win32Bindings {
 }
 
 let cachedBindings: Win32Bindings | null = null;
+let cachedKoffi: typeof KoffiModule | null = null;
 let loadAttempted = false;
 let detectedEngineMode: 'win32-progman-24h2' | 'win32-workerw' | 'fallback' = 'fallback';
+
+function getKoffi(): typeof KoffiModule | null {
+  if (process.platform !== 'win32') {
+    return null;
+  }
+  if (!cachedKoffi) {
+    cachedKoffi = require('koffi') as typeof KoffiModule;
+  }
+  return cachedKoffi;
+}
 
 function isNullHandle(h: Win32Handle | null | undefined): boolean {
   return !h || h === 0 || h === 0n;
@@ -190,6 +201,11 @@ function getBindings(): Win32Bindings | null {
     return cachedBindings;
   }
   loadAttempted = true;
+
+  const koffi = getKoffi();
+  if (!koffi) {
+    return null;
+  }
 
   try {
     // Define structs and callbacks BEFORE binding functions that reference them (RECT, MONITORINFO, etc.)
@@ -448,6 +464,12 @@ export function attachWindowToDesktop(
     win32.SendMessageTimeoutW(progman, 0x052c, 0, 0, SMTO_NORMAL, 1000, resultHolder);
 
     // Verifica primeiro se há WorkerW clássico como janela top-level irmã de quem tem SHELLDLL_DefView
+    const koffi = getKoffi();
+    if (!koffi) {
+      detectedEngineMode = 'fallback';
+      return false;
+    }
+
     let classicWorkerW: Win32Handle = 0;
     const cb = koffi.register((topHwnd: Win32Handle) => {
       const defView = win32.FindWindowExW(topHwnd, 0, 'SHELLDLL_DefView', null);
@@ -459,7 +481,7 @@ export function attachWindowToDesktop(
         }
       }
       return true;
-    }, koffi.pointer(win32.EnumWindowsCallbackProto as koffi.IKoffiCType));
+    }, koffi.pointer(win32.EnumWindowsCallbackProto as KoffiModule.IKoffiCType));
 
     try {
       win32.EnumWindows(cb, 0);

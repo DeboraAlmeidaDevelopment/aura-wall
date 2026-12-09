@@ -47,6 +47,7 @@ const DEFAULT_SETTINGS: AppSettings = {
     process.env.AURAWALL_API_URL || 'https://peaceful-forestgreen-mink-60.hostingersite.com',
   adsConsentPersonalized: false,
   proAdFreeUnlocked: false,
+  proLicenseKey: null,
 };
 
 function readJsonSafe<T>(filePath: string, fallback: T): T {

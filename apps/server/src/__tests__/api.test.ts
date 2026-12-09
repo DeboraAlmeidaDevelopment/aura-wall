@@ -33,6 +33,11 @@ describe('AuraWall Community API', () => {
       dataDir: tempDir,
       maxUploadBytes: 5 * 1024 * 1024,
       adminApiKey: 'test-admin-secret',
+      adsenseClientId: 'ca-pub-1234567890123456',
+      adsenseSlotHeader: '1111111111',
+      adsenseSlotCatalog: '2222222222',
+      adsenseSlotDetail: '3333333333',
+      contactEmail: 'suporte@aurawall.app',
     });
     const server = await new Promise<ReturnType<typeof app.listen>>((resolve) => {
       const s = app.listen(0, '127.0.0.1', () => resolve(s));
@@ -53,12 +58,34 @@ describe('AuraWall Community API', () => {
     fs.rmSync(tempDir, { recursive: true, force: true });
   });
 
-  it('responde raiz, healthcheck e termos de direitos autorais', async () => {
-    const rootRes = await fetch(`${baseUrl}/`);
+  it('responde landing page HTML, JSON na raiz com Accept JSON, healthcheck e ads.txt', async () => {
+    const htmlRootRes = await fetch(`${baseUrl}/`);
+    expect(htmlRootRes.status).toBe(200);
+    expect(htmlRootRes.headers.get('content-type')).toContain('text/html');
+    const rootHtml = await htmlRootRes.text();
+    expect(rootHtml).toContain('AuraWall');
+    expect(rootHtml).toContain('pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1234567890123456');
+    expect(rootHtml).toContain('/galeria');
+    expect(rootHtml).toContain('/privacidade');
+
+    const rootRes = await fetch(`${baseUrl}/`, {
+      headers: { Accept: 'application/json' },
+    });
     expect(rootRes.status).toBe(200);
     const rootData = (await rootRes.json()) as { ok: boolean; health: string };
     expect(rootData.ok).toBe(true);
     expect(rootData.health).toBe('/api/health');
+
+    const adsTxtRes = await fetch(`${baseUrl}/ads.txt`);
+    expect(adsTxtRes.status).toBe(200);
+    const adsTxt = await adsTxtRes.text();
+    expect(adsTxt.trim()).toBe('google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0');
+
+    for (const pagePath of ['/galeria', '/pro', '/privacidade', '/termos', '/sobre', '/contato']) {
+      const pageRes = await fetch(`${baseUrl}${pagePath}`);
+      expect(pageRes.status).toBe(200);
+      expect(pageRes.headers.get('content-type')).toContain('text/html');
+    }
 
     const healthRes = await fetch(`${baseUrl}/api/health`);
     expect(healthRes.status).toBe(200);
@@ -277,5 +304,88 @@ describe('AuraWall Community API', () => {
 
     const afterDelGet = await fetch(`${baseUrl}/api/wallpapers/${created.id}`);
     expect(afterDelGet.status).toBe(404);
+  });
+
+  it('renderiza página de detalhe do wallpaper no catálogo web e gerencia licenças AuraWall Pro', async () => {
+    const uploadForm = new FormData();
+    uploadForm.append('file', new Blob([createMinimalGifBytes()], { type: 'image/gif' }), 'galaxy.gif');
+    uploadForm.append('name', 'Galáxia Web & Desktop');
+    uploadForm.append('tags', 'espaco, galaxia');
+    uploadForm.append('copyrightAccepted', 'true');
+    uploadForm.append('copyrightTermsVersion', COPYRIGHT_TERMS_VERSION);
+
+    const uploadRes = await fetch(`${baseUrl}/api/wallpapers`, {
+      method: 'POST',
+      body: uploadForm,
+    });
+    expect(uploadRes.status).toBe(201);
+    const created = (await uploadRes.json()) as { id: string };
+
+    // Busca na landing page e página de detalhe do wallpaper
+    const searchRes = await fetch(`${baseUrl}/?q=Gal%C3%A1xia`);
+    expect(searchRes.status).toBe(200);
+    const searchHtml = await searchRes.text();
+    expect(searchHtml).toContain('Galáxia Web &amp; Desktop');
+
+    const detailRes = await fetch(`${baseUrl}/wallpaper/${created.id}`);
+    expect(detailRes.status).toBe(200);
+    const detailHtml = await detailRes.text();
+    expect(detailHtml).toContain('Galáxia Web &amp; Desktop');
+    expect(detailHtml).toContain('data-ad-slot="3333333333"');
+
+    // Fluxo completo de licença AuraWall Pro
+    const createLicenseRes = await fetch(`${baseUrl}/api/admin/pro/licenses`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-admin-key': 'test-admin-secret',
+      },
+      body: JSON.stringify({ buyerEmail: 'cliente@exemplo.com', plan: 'pro-lifetime' }),
+    });
+    expect(createLicenseRes.status).toBe(201);
+    const createdLicense = (await createLicenseRes.json()) as { license_key: string; status: string };
+    expect(createdLicense.license_key).toMatch(/^AURA-/);
+    expect(createdLicense.status).toBe('active');
+
+    const activateRes = await fetch(`${baseUrl}/api/pro/activate`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-client-id': 'desktop-install-1',
+      },
+      body: JSON.stringify({ licenseKey: createdLicense.license_key }),
+    });
+    expect(activateRes.status).toBe(200);
+    const activateData = (await activateRes.json()) as { valid: boolean; plan: string };
+    expect(activateData.valid).toBe(true);
+    expect(activateData.plan).toBe('pro-lifetime');
+
+    // Tentativa em outro dispositivo deve retornar 409
+    const conflictRes = await fetch(`${baseUrl}/api/pro/activate`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-client-id': 'desktop-install-2',
+      },
+      body: JSON.stringify({ licenseKey: createdLicense.license_key }),
+    });
+    expect(conflictRes.status).toBe(409);
+
+    // Revogação pelo admin e rejeição posterior (403)
+    const revokeRes = await fetch(`${baseUrl}/api/admin/pro/licenses/${createdLicense.license_key}`, {
+      method: 'DELETE',
+      headers: { 'x-admin-key': 'test-admin-secret' },
+    });
+    expect(revokeRes.status).toBe(200);
+
+    const revokedActivateRes = await fetch(`${baseUrl}/api/pro/activate`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-client-id': 'desktop-install-1',
+      },
+      body: JSON.stringify({ licenseKey: createdLicense.license_key }),
+    });
+    expect(revokedActivateRes.status).toBe(403);
   });
 });

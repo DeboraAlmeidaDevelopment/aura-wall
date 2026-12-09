@@ -6,6 +6,7 @@ import zlib from 'node:zlib';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const buildDir = path.resolve(__dirname, '..', 'build');
 const appxDir = path.join(buildDir, 'appx');
+const linuxIconsDir = path.join(buildDir, 'icons');
 
 function crc32(buffer) {
   let crc = 0xffffffff;
@@ -139,14 +140,24 @@ function buildIcoFromPng(pngBuffer, size) {
 
 fs.mkdirSync(buildDir, { recursive: true });
 fs.mkdirSync(appxDir, { recursive: true });
+fs.mkdirSync(linuxIconsDir, { recursive: true });
 
 const png512 = encodePng(512, 512, auraPixel);
 const png256 = encodePng(256, 256, auraPixel);
+const png128 = encodePng(128, 128, auraPixel);
+const png64 = encodePng(64, 64, auraPixel);
 const png32 = encodePng(32, 32, auraPixel);
 
 fs.writeFileSync(path.join(buildDir, 'icon.png'), png512);
 fs.writeFileSync(path.join(buildDir, 'icon.ico'), buildIcoFromPng(png256, 256));
 fs.writeFileSync(path.join(buildDir, 'tray.png'), png32);
+
+// Ícones Linux / Snap / AppImage / DEB (hicolor)
+fs.writeFileSync(path.join(linuxIconsDir, '32x32.png'), png32);
+fs.writeFileSync(path.join(linuxIconsDir, '64x64.png'), png64);
+fs.writeFileSync(path.join(linuxIconsDir, '128x128.png'), png128);
+fs.writeFileSync(path.join(linuxIconsDir, '256x256.png'), png256);
+fs.writeFileSync(path.join(linuxIconsDir, '512x512.png'), png512);
 
 // Assets exigidos para empacotamento Microsoft Store (APPX/MSIX)
 fs.writeFileSync(path.join(appxDir, 'StoreLogo.png'), encodePng(50, 50, auraPixel));
@@ -154,4 +165,4 @@ fs.writeFileSync(path.join(appxDir, 'Square44x44Logo.png'), encodePng(44, 44, au
 fs.writeFileSync(path.join(appxDir, 'Square150x150Logo.png'), encodePng(150, 150, auraPixel));
 fs.writeFileSync(path.join(appxDir, 'Wide310x150Logo.png'), encodePng(310, 150, auraPixel));
 
-console.log('[generate-assets] Ícones e assets APPX/MSIX gerados em build/');
+console.log('[generate-assets] Ícones e assets Windows/Linux gerados em build/');

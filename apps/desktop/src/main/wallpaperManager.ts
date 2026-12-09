@@ -10,6 +10,7 @@ import {
 import type { SurfaceInitPayload, WallpaperStateSnapshot } from '../shared/ipc.js';
 import type { BoomerangService } from './boomerangService.js';
 import { buildLocalMediaUrl } from './mediaProtocol.js';
+import { getLinuxDesktopEngineMode, isLinuxFullscreenActive } from './linuxDesktop.js';
 import type { AppStore } from './store.js';
 import {
   attachWindowToDesktop,
@@ -128,7 +129,12 @@ export class WallpaperManager {
         return;
       }
 
-      const fsActive = isForegroundWindowFullscreen();
+      const fsActive =
+        process.platform === 'win32'
+          ? isForegroundWindowFullscreen()
+          : process.platform === 'linux'
+            ? isLinuxFullscreenActive()
+            : false;
       if (fsActive !== this.fullscreenPaused) {
         this.fullscreenPaused = fsActive;
         this.pushPauseStateToSurfaces();
@@ -324,8 +330,12 @@ export class WallpaperManager {
         };
         if (!entry.window.isDestroyed()) {
           entry.window.setBackgroundColor(spec.playbackConfig.backgroundColor || '#090b10');
-          updateAttachedWindowBounds(entry.window.getNativeWindowHandle(), relativePhysical);
-          refreshDesktopZOrder(entry.window.getNativeWindowHandle());
+          if (process.platform === 'win32') {
+            updateAttachedWindowBounds(entry.window.getNativeWindowHandle(), relativePhysical);
+            refreshDesktopZOrder(entry.window.getNativeWindowHandle());
+          } else {
+            entry.window.setBounds(spec.dipBounds);
+          }
           entry.window.webContents.send('surface:update', entry.payload);
         }
       }
@@ -337,12 +347,18 @@ export class WallpaperManager {
     this.destroyAllSurfaces();
     this.currentLayoutKey = nextLayoutKey;
 
+    const linuxMode = getLinuxDesktopEngineMode();
+
     for (const spec of resolvedSpecs) {
       const win = new BrowserWindow({
         x: spec.dipBounds.x,
         y: spec.dipBounds.y,
         width: spec.dipBounds.width,
         height: spec.dipBounds.height,
+        type:
+          process.platform === 'linux' && linuxMode === 'linux-x11-desktop'
+            ? 'desktop'
+            : undefined,
         frame: false,
         thickFrame: false,
         roundedCorners: false,
@@ -367,6 +383,9 @@ export class WallpaperManager {
       });
 
       win.setIgnoreMouseEvents(true);
+      if (process.platform === 'linux') {
+        win.setVisibleOnAllWorkspaces(true);
+      }
 
       const payload: SurfaceInitPayload = {
         role: 'wallpaper',
@@ -386,20 +405,24 @@ export class WallpaperManager {
       };
       this.surfaces.set(spec.surfaceId, entry);
 
-      // Anexa ao Progman/WorkerW ANTES de carregar a URL para que o DirectComposition do Chromium já nasça na hierarquia correta
-      const attached = attachWindowToDesktop(
-        win.getNativeWindowHandle(),
-        entry.relativePhysicalBounds
-      );
-      entry.attached = attached;
-
-      if (!attached && process.platform === 'win32') {
-        console.error(
-          '[WallpaperManager] Falha ao anexar janela atrás do Desktop do Windows. Abortando exibição flutuante.'
+      if (process.platform === 'win32') {
+        // Anexa ao Progman/WorkerW ANTES de carregar a URL para que o DirectComposition do Chromium já nasça na hierarquia correta
+        const attached = attachWindowToDesktop(
+          win.getNativeWindowHandle(),
+          entry.relativePhysicalBounds
         );
-        this.surfaces.delete(spec.surfaceId);
-        win.destroy();
-        continue;
+        entry.attached = attached;
+
+        if (!attached) {
+          console.error(
+            '[WallpaperManager] Falha ao anexar janela atrás do Desktop do Windows. Abortando exibição flutuante.'
+          );
+          this.surfaces.delete(spec.surfaceId);
+          win.destroy();
+          continue;
+        }
+      } else {
+        entry.attached = true;
       }
 
       let revealed = false;
@@ -410,7 +433,7 @@ export class WallpaperManager {
         // Desperta o compositor GPU/Chromium sem focar nem trazer para frente
         win.showInactive();
 
-        if (entry.attached) {
+        if (process.platform === 'win32' && entry.attached) {
           showAttachedDesktopWindow(win.getNativeWindowHandle(), entry.relativePhysicalBounds);
           setTimeout(() => {
             if (!win.isDestroyed()) {
@@ -421,9 +444,11 @@ export class WallpaperManager {
           win.setBounds(spec.dipBounds);
         }
 
+        const engineMode =
+          process.platform === 'win32' ? getDetectedDesktopEngineMode() : linuxMode;
         win.webContents.send('surface:update', entry.payload);
         console.log(
-          `[WallpaperManager] Surface ${spec.surfaceId} ativa (mode=${getDetectedDesktopEngineMode()}, baked=${Boolean(spec.playbackConfig.isBoomerangBaked)}, bounds=${JSON.stringify(entry.relativePhysicalBounds)})`
+          `[WallpaperManager] Surface ${spec.surfaceId} ativa (mode=${engineMode}, baked=${Boolean(spec.playbackConfig.isBoomerangBaked)}, bounds=${JSON.stringify(entry.relativePhysicalBounds)})`
         );
       };
 
@@ -456,10 +481,12 @@ export class WallpaperManager {
     this.currentLayoutKey = '';
     for (const entry of this.surfaces.values()) {
       if (!entry.window.isDestroyed()) {
-        try {
-          detachWindowFromDesktop(entry.window.getNativeWindowHandle());
-        } catch {
-          // Ignora
+        if (process.platform === 'win32') {
+          try {
+            detachWindowFromDesktop(entry.window.getNativeWindowHandle());
+          } catch {
+            // Ignora
+          }
         }
         entry.window.destroy();
       }

@@ -14,6 +14,17 @@ import {
 } from '@aurawall/shared';
 import { mapWallpaperRowToDto, WallpaperRepository } from './db/database.js';
 import { StorageService } from './services/storageService.js';
+import {
+  renderAboutPage,
+  renderCatalogPage,
+  renderContactPage,
+  renderLandingPage,
+  renderPrivacyPage,
+  renderProPage,
+  renderTermsPage,
+  renderWallpaperDetailPage,
+  type WebRenderConfig,
+} from './web/pages.js';
 
 export interface CreateAppOptions {
   dataDir: string;
@@ -22,6 +33,14 @@ export interface CreateAppOptions {
   publicBaseUrl?: string | null;
   adminApiKey?: string | null;
   trustProxy?: boolean;
+  adsenseClientId?: string | null;
+  adsenseSlotHeader?: string | null;
+  adsenseSlotCatalog?: string | null;
+  adsenseSlotDetail?: string | null;
+  contactEmail?: string;
+  proCheckoutUrl?: string | null;
+  windowsDownloadUrl?: string;
+  linuxDownloadUrl?: string;
 }
 
 interface RateBucket {
@@ -158,6 +177,7 @@ export function createApp(options: CreateAppOptions) {
   }
   app.use(
     helmet({
+      contentSecurityPolicy: false,
       crossOriginResourcePolicy: { policy: 'cross-origin' },
     })
   );
@@ -174,6 +194,36 @@ export function createApp(options: CreateAppOptions) {
 
   const uploadRateLimit = createMemoryRateLimiter(20, 15 * 60 * 1000);
   const reportRateLimit = createMemoryRateLimiter(30, 15 * 60 * 1000);
+  const proActivateRateLimit = createMemoryRateLimiter(20, 15 * 60 * 1000);
+
+  const buildWebConfig = (req: Request): WebRenderConfig => ({
+    baseUrl: resolveRequestBaseUrl(req, options.publicBaseUrl),
+    adsenseClientId: options.adsenseClientId?.trim() || null,
+    adsenseSlotHeader: options.adsenseSlotHeader?.trim() || null,
+    adsenseSlotCatalog: options.adsenseSlotCatalog?.trim() || null,
+    adsenseSlotDetail: options.adsenseSlotDetail?.trim() || null,
+    contactEmail: options.contactEmail?.trim() || 'contato@aurawall.app',
+    proCheckoutUrl: options.proCheckoutUrl?.trim() || null,
+    windowsDownloadUrl:
+      options.windowsDownloadUrl?.trim() ||
+      'https://github.com/DeboraAlmeidaDevelopment/aura-wall/releases',
+    linuxDownloadUrl:
+      options.linuxDownloadUrl?.trim() ||
+      'https://github.com/DeboraAlmeidaDevelopment/aura-wall/releases',
+  });
+
+  const parseCatalogParams = (req: Request) => {
+    const q = typeof req.query.q === 'string' ? req.query.q : undefined;
+    const tag = typeof req.query.tag === 'string' ? req.query.tag : undefined;
+    const rawType = typeof req.query.mediaType === 'string' ? req.query.mediaType : undefined;
+    const mediaType: MediaType | undefined =
+      rawType === 'video' || rawType === 'gif' ? rawType : undefined;
+    const rawSort = typeof req.query.sort === 'string' ? req.query.sort : 'recent';
+    const sort: 'recent' | 'popular' | 'likes' =
+      rawSort === 'popular' || rawSort === 'likes' || rawSort === 'recent' ? rawSort : 'recent';
+    const page = Number(req.query.page || 1);
+    return { q, tag, mediaType, sort, page };
+  };
 
   const requireAdmin = (req: Request, res: Response, next: NextFunction) => {
     const configuredKey = options.adminApiKey?.trim();
@@ -191,12 +241,116 @@ export function createApp(options: CreateAppOptions) {
     next();
   };
 
-  app.get('/', (_req, res) => {
-    res.json({
-      ok: true,
-      service: 'aurawall-community-api',
-      health: '/api/health',
-    });
+  app.get('/', (req, res) => {
+    const accept = (req.header('accept') || '').toLowerCase();
+    if (accept.includes('application/json') && !accept.includes('text/html')) {
+      res.json({
+        ok: true,
+        service: 'aurawall-community-api',
+        health: '/api/health',
+      });
+      return;
+    }
+
+    const webConfig = buildWebConfig(req);
+    const filters = parseCatalogParams(req);
+    const catalog = repo.listWallpapers(
+      { ...filters, page: 1, limit: 12 },
+      webConfig.baseUrl
+    );
+    const popularTags = repo.getPopularTags(12);
+    res
+      .type('html')
+      .send(
+        renderLandingPage({
+          config: webConfig,
+          catalog,
+          popularTags,
+          filters: {
+            q: filters.q,
+            tag: filters.tag,
+            mediaType: filters.mediaType ?? 'all',
+            sort: filters.sort,
+          },
+        })
+      );
+  });
+
+  app.get('/galeria', (req, res) => {
+    const webConfig = buildWebConfig(req);
+    const filters = parseCatalogParams(req);
+    const catalog = repo.listWallpapers(
+      { ...filters, limit: 24 },
+      webConfig.baseUrl
+    );
+    const popularTags = repo.getPopularTags(16);
+    res
+      .type('html')
+      .send(
+        renderCatalogPage({
+          config: webConfig,
+          catalog,
+          popularTags,
+          filters: {
+            q: filters.q,
+            tag: filters.tag,
+            mediaType: filters.mediaType ?? 'all',
+            sort: filters.sort,
+          },
+        })
+      );
+  });
+
+  app.get('/wallpaper/:id', (req, res) => {
+    const webConfig = buildWebConfig(req);
+    const row = repo.findById(String(req.params.id));
+    if (!row) {
+      res
+        .status(404)
+        .type('html')
+        .send(renderWallpaperDetailPage({ config: webConfig, item: null }));
+      return;
+    }
+    res
+      .type('html')
+      .send(
+        renderWallpaperDetailPage({
+          config: webConfig,
+          item: mapWallpaperRowToDto(row, webConfig.baseUrl),
+        })
+      );
+  });
+
+  app.get('/pro', (req, res) => {
+    res.type('html').send(renderProPage(buildWebConfig(req)));
+  });
+
+  app.get('/privacidade', (req, res) => {
+    res.type('html').send(renderPrivacyPage(buildWebConfig(req)));
+  });
+
+  app.get('/termos', (req, res) => {
+    res.type('html').send(renderTermsPage(buildWebConfig(req), getCopyrightTerms()));
+  });
+
+  app.get('/sobre', (req, res) => {
+    res.type('html').send(renderAboutPage(buildWebConfig(req)));
+  });
+
+  app.get('/contato', (req, res) => {
+    res.type('html').send(renderContactPage(buildWebConfig(req)));
+  });
+
+  app.get('/ads.txt', (_req, res) => {
+    const rawId = options.adsenseClientId?.trim() || '';
+    const match = /(pub-\d+)/i.exec(rawId);
+    if (match?.[1]) {
+      res.type('text/plain').send(`google.com, ${match[1].toLowerCase()}, DIRECT, f08c47fec0942fa0\n`);
+      return;
+    }
+    res
+      .type('text/plain')
+      .send('# Defina ADSENSE_CLIENT_ID=ca-pub-XXXXXXXXXXXXXXXX nas variáveis de ambiente.\n');
   });
 
   app.get('/api/health', (_req, res) => {
@@ -213,7 +367,23 @@ export function createApp(options: CreateAppOptions) {
 
   app.get('/api/ads/placements', (req, res) => {
     const slot = typeof req.query.slot === 'string' ? req.query.slot : undefined;
-    res.json({ items: repo.getActiveAds(slot) });
+    const baseUrl = resolveRequestBaseUrl(req, options.publicBaseUrl).replace(/\/+$/, '');
+    const items = repo.getActiveAds(slot).map((item) => {
+      if (item.targetUrl.startsWith('/')) {
+        return { ...item, targetUrl: `${baseUrl}${item.targetUrl}` };
+      }
+      if (item.id === 'ad-studio-footer-1' && item.targetUrl === 'https://apps.microsoft.com/') {
+        return { ...item, targetUrl: `${baseUrl}/galeria` };
+      }
+      if (
+        item.id === 'ad-community-inline-1' &&
+        item.targetUrl === 'https://learn.microsoft.com/windows/apps/'
+      ) {
+        return { ...item, targetUrl: `${baseUrl}/pro` };
+      }
+      return item;
+    });
+    res.json({ items });
   });
 
   app.get('/api/wallpapers/tags/popular', (req, res) => {
@@ -415,6 +585,33 @@ export function createApp(options: CreateAppOptions) {
     });
   });
 
+  app.post('/api/pro/activate', proActivateRateLimit, (req, res) => {
+    const rawKey = typeof req.body?.licenseKey === 'string' ? req.body.licenseKey.trim() : '';
+    if (rawKey.length < 6 || rawKey.length > 64) {
+      res.status(400).json({
+        valid: false,
+        error: 'Informe uma chave de licença válida.',
+      });
+      return;
+    }
+
+    const clientId = extractClientId(req);
+    const result = repo.activateProLicense(rawKey, clientId);
+    if (!result.ok) {
+      res.status(result.code).json({
+        valid: false,
+        error: result.error,
+      });
+      return;
+    }
+
+    res.json({
+      valid: true,
+      plan: result.plan,
+      activatedAt: result.activatedAt,
+    });
+  });
+
   app.get('/api/admin/reports', requireAdmin, (req, res) => {
     const limit = Number(req.query.limit || 100);
     res.json({
@@ -436,6 +633,47 @@ export function createApp(options: CreateAppOptions) {
     }
 
     res.json({ ok: true, id });
+  });
+
+  app.get('/api/admin/pro/licenses', requireAdmin, (req, res) => {
+    const limit = Number(req.query.limit || 100);
+    res.json({
+      items: repo.listProLicenses(Number.isFinite(limit) ? limit : 100),
+    });
+  });
+
+  app.post('/api/admin/pro/licenses', requireAdmin, (req, res) => {
+    const requestedKey =
+      typeof req.body?.licenseKey === 'string' && req.body.licenseKey.trim()
+        ? req.body.licenseKey.trim().toUpperCase()
+        : `AURA-${crypto.randomBytes(2).toString('hex').toUpperCase()}-${crypto
+            .randomBytes(2)
+            .toString('hex')
+            .toUpperCase()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+
+    const buyerEmail = typeof req.body?.buyerEmail === 'string' ? req.body.buyerEmail : null;
+    const plan = typeof req.body?.plan === 'string' ? req.body.plan : 'pro-lifetime';
+
+    try {
+      const created = repo.createProLicense({
+        licenseKey: requestedKey,
+        buyerEmail,
+        plan,
+      });
+      res.status(201).json(created);
+    } catch {
+      res.status(409).json({ error: 'Já existe uma licença cadastrada com essa chave.' });
+    }
+  });
+
+  app.delete('/api/admin/pro/licenses/:key', requireAdmin, (req, res) => {
+    const key = String(req.params.key);
+    const revoked = repo.revokeProLicense(key);
+    if (!revoked) {
+      res.status(404).json({ error: 'Licença não encontrada.' });
+      return;
+    }
+    res.json({ ok: true, licenseKey: key.trim().toUpperCase(), status: 'revoked' });
   });
 
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {

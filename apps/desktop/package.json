@@ -1,6 +1,9 @@
 {
   "name": "@aurawall/desktop",
   "version": "1.0.0",
+  "description": "AuraWall - Live Wallpapers em Vídeo/GIF, Proteção de Tela e Comunidade",
+  "author": "AuraWall Contributors <support@aurawall.app>",
+  "homepage": "https://github.com/DeboraAlmeidaDevelopment/aura-wall",
   "main": "dist-electron/main.cjs",
   "scripts": {
     "dev": "concurrently -k \"vite --port 5173\" \"node scripts/build-electron.mjs --watch\" \"wait-on tcp:5173 dist-electron/main.cjs && electron .\"",
@@ -9,7 +12,9 @@
     "build": "node scripts/generate-assets.mjs && npm run build:electron && npm run build:renderer",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json",
     "package:win": "npm run build && electron-builder --win nsis --config electron-builder.yml",
-    "package:appx": "npm run build && electron-builder --win appx --config electron-builder.yml"
+    "package:appx": "npm run build && electron-builder --win appx --config electron-builder.yml",
+    "package:linux": "npm run build && electron-builder --linux snap AppImage deb --config electron-builder.yml",
+    "package:snap": "npm run build && electron-builder --linux snap --config electron-builder.yml"
   },
   "dependencies": {
     "@aurawall/shared": "*",

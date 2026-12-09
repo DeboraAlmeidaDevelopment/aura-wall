@@ -92,6 +92,14 @@ export interface AppSettings {
   communityApiUrl: string;
   adsConsentPersonalized: boolean;
   proAdFreeUnlocked: boolean;
+  proLicenseKey?: string | null;
+}
+
+export interface ProLicenseActivationResponse {
+  valid: boolean;
+  plan?: string;
+  activatedAt?: string;
+  error?: string;
 }
 
 export interface CopyrightTermsDto {
@@ -161,7 +169,11 @@ export interface AdPlacementDto {
   badge: string;
 }
 
-export type StartupSupportMode = 'windows-login-item' | 'managed-by-windows-store' | 'unsupported';
+export type StartupSupportMode =
+  | 'windows-login-item'
+  | 'managed-by-windows-store'
+  | 'linux-xdg-autostart'
+  | 'unsupported';
 
 export interface StartupStatusDto {
   supported: boolean;
@@ -175,5 +187,12 @@ export interface SystemCapabilitiesDto {
   ffmpegAvailable: boolean;
   ffmpegVersion: string | null;
   isPackagedStore: boolean;
-  desktopEngineMode: 'win32-progman-24h2' | 'win32-workerw' | 'fallback';
+  isPackagedSnap?: boolean;
+  linuxSessionType?: 'x11' | 'wayland' | 'unknown';
+  desktopEngineMode:
+    | 'win32-progman-24h2'
+    | 'win32-workerw'
+    | 'linux-x11-desktop'
+    | 'linux-wayland-fallback'
+    | 'fallback';
 }

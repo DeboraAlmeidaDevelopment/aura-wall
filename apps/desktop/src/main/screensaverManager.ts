@@ -1,6 +1,7 @@
 import { BrowserWindow, screen } from 'electron';
 import { computeVirtualDesktopBounds, type DisplayBounds } from '@aurawall/shared';
 import type { SurfaceInitPayload } from '../shared/ipc.js';
+import { getLinuxIdleTimeMs, isLinuxFullscreenActive } from './linuxDesktop.js';
 import type { AppStore } from './store.js';
 import { mapElectronDisplays, type WallpaperManager } from './wallpaperManager.js';
 import {
@@ -74,11 +75,23 @@ export class ScreensaverManager {
       // Cooldown de 5s após dispensar para evitar reabertura imediata
       if (Date.now() - this.dismissedAtMs < 5000) return;
 
+      const isFullscreenRunning =
+        process.platform === 'win32'
+          ? isForegroundWindowFullscreen()
+          : process.platform === 'linux'
+            ? isLinuxFullscreenActive()
+            : false;
+
       // Não ativa a proteção de tela automaticamente quando houver execução em tela cheia
-      if (settings.suppressScreensaverOnFullscreen && isForegroundWindowFullscreen()) return;
+      if (settings.suppressScreensaverOnFullscreen && isFullscreenRunning) return;
 
       const thresholdMs = Math.max(5, settings.screensaver.idleTimeoutSeconds) * 1000;
-      const idleMs = getSystemIdleTimeMs();
+      const idleMs =
+        process.platform === 'win32'
+          ? getSystemIdleTimeMs()
+          : process.platform === 'linux'
+            ? getLinuxIdleTimeMs()
+            : 0;
       if (idleMs >= thresholdMs) {
         void this.activate();
       }
@@ -181,6 +194,7 @@ export class ScreensaverManager {
         width: spec.bounds.width,
         height: spec.bounds.height,
         frame: false,
+        fullscreen: process.platform === 'linux',
         thickFrame: false,
         roundedCorners: false,
         hasShadow: false,
@@ -201,7 +215,11 @@ export class ScreensaverManager {
         },
       });
 
-      removeTopLevelWindowBorder(win.getNativeWindowHandle(), spec.physicalBounds);
+      if (process.platform === 'win32') {
+        removeTopLevelWindowBorder(win.getNativeWindowHandle(), spec.physicalBounds);
+      } else {
+        win.setMenuBarVisibility(false);
+      }
       win.setAlwaysOnTop(true, 'screen-saver');
       win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
 
@@ -210,10 +228,14 @@ export class ScreensaverManager {
       win.once('ready-to-show', () => {
         if (win.isDestroyed()) return;
         win.setBounds(spec.bounds);
-        removeTopLevelWindowBorder(win.getNativeWindowHandle(), spec.physicalBounds);
+        if (process.platform === 'win32') {
+          removeTopLevelWindowBorder(win.getNativeWindowHandle(), spec.physicalBounds);
+        }
         win.show();
         win.focus();
-        removeTopLevelWindowBorder(win.getNativeWindowHandle(), spec.physicalBounds);
+        if (process.platform === 'win32') {
+          removeTopLevelWindowBorder(win.getNativeWindowHandle(), spec.physicalBounds);
+        }
         win.webContents.send('surface:update', payload);
       });
 

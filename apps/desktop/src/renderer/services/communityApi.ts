@@ -6,6 +6,7 @@ import type {
   MediaType,
   PlaybackMode,
   PopularTagDto,
+  ProLicenseActivationResponse,
   ScreenFitMode,
 } from '@aurawall/shared';
 import { getCopyrightTerms } from '@aurawall/shared';
@@ -173,4 +174,24 @@ export async function fetchAdPlacements(
   } catch {
     return [];
   }
+}
+
+export async function activateProLicense(
+  apiBaseUrl: string,
+  licenseKey: string,
+  clientId?: string
+): Promise<ProLicenseActivationResponse> {
+  const res = await fetch(`${normalizeBaseUrl(apiBaseUrl)}/api/pro/activate`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(clientId ? { 'x-client-id': clientId } : {}),
+    },
+    body: JSON.stringify({ licenseKey, clientId }),
+  });
+  const data = (await res.json().catch(() => ({}))) as ProLicenseActivationResponse;
+  if (!res.ok || !data.valid) {
+    throw new Error(data.error || `Não foi possível ativar a licença (HTTP ${res.status}).`);
+  }
+  return data;
 }

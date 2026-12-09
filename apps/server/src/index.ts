@@ -9,6 +9,14 @@ const { app, repo } = createApp({
   publicBaseUrl: config.publicBaseUrl,
   adminApiKey: config.adminApiKey,
   trustProxy: config.trustProxy,
+  adsenseClientId: config.adsenseClientId,
+  adsenseSlotHeader: config.adsenseSlotHeader,
+  adsenseSlotCatalog: config.adsenseSlotCatalog,
+  adsenseSlotDetail: config.adsenseSlotDetail,
+  contactEmail: config.contactEmail,
+  proCheckoutUrl: config.proCheckoutUrl,
+  windowsDownloadUrl: config.windowsDownloadUrl,
+  linuxDownloadUrl: config.linuxDownloadUrl,
 });
 
 const server = app.listen(config.port, () => {

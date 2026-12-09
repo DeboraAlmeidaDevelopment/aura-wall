@@ -14,6 +14,11 @@ import {
   registerMediaProtocolHandler,
   registerMediaSchemePrivileges,
 } from './mediaProtocol.js';
+import {
+  getLinuxDesktopEngineMode,
+  getLinuxSessionType,
+  isPackagedSnap,
+} from './linuxDesktop.js';
 import { ScreensaverManager } from './screensaverManager.js';
 import {
   getStartupStatus,
@@ -100,7 +105,7 @@ function createOrShowMainWindow(): void {
     minWidth: 980,
     minHeight: 660,
     title: 'AuraWall — Plano de Fundo Animado & Proteção de Tela',
-    icon: resolveAssetPath('icon.ico'),
+    icon: resolveAssetPath(process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
     backgroundColor: '#090b10',
     autoHideMenuBar: true,
     webPreferences: {
@@ -354,12 +359,21 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle('system:capabilities', async () => {
     const ff = await boomerang.checkFfmpeg();
+    const linuxSessionType = process.platform === 'linux' ? getLinuxSessionType() : undefined;
+    const desktopEngineMode =
+      process.platform === 'win32'
+        ? getDetectedDesktopEngineMode()
+        : process.platform === 'linux'
+          ? getLinuxDesktopEngineMode()
+          : 'fallback';
     return {
       platform: process.platform,
       ffmpegAvailable: ff.available,
       ffmpegVersion: ff.version,
       isPackagedStore: isPackagedMicrosoftStore(),
-      desktopEngineMode: getDetectedDesktopEngineMode(),
+      isPackagedSnap: isPackagedSnap(),
+      linuxSessionType,
+      desktopEngineMode,
     };
   });
 

@@ -20,6 +20,8 @@
     "package:hostinger": "npm run build:shared && npm run package:hostinger --workspace=@aurawall/server",
     "package:win": "npm run build:shared && npm run package:win --workspace=@aurawall/desktop",
     "package:appx": "npm run build:shared && npm run package:appx --workspace=@aurawall/desktop",
+    "package:linux": "npm run build:shared && npm run package:linux --workspace=@aurawall/desktop",
+    "package:snap": "npm run build:shared && npm run package:snap --workspace=@aurawall/desktop",
     "typecheck": "npm run typecheck --workspace=@aurawall/shared && npm run typecheck --workspace=@aurawall/server && npm run typecheck --workspace=@aurawall/desktop",
     "test": "npm run build:shared && npm run test --workspace=@aurawall/shared && npm run test --workspace=@aurawall/server"
   },

@@ -70,6 +70,16 @@ export interface CopyrightReportRow {
   created_at: string;
 }
 
+export interface ProLicenseRow {
+  license_key: string;
+  buyer_email: string | null;
+  plan: string;
+  status: string;
+  activated_client_id: string | null;
+  created_at: string;
+  activated_at: string | null;
+}
+
 export interface ListWallpapersQuery {
   q?: string;
   tag?: string;
@@ -166,6 +176,16 @@ export class WallpaperRepository {
         badge TEXT NOT NULL DEFAULT 'Anúncio',
         active INTEGER NOT NULL DEFAULT 1
       );
+
+      CREATE TABLE IF NOT EXISTS pro_licenses (
+        license_key TEXT PRIMARY KEY,
+        buyer_email TEXT,
+        plan TEXT NOT NULL DEFAULT 'pro-lifetime',
+        status TEXT NOT NULL DEFAULT 'active',
+        activated_client_id TEXT,
+        created_at TEXT NOT NULL,
+        activated_at TEXT
+      );
     `);
 
     const countRow = this.db
@@ -180,20 +200,20 @@ export class WallpaperRepository {
       insertAd.run(
         'ad-studio-footer-1',
         'studio-footer',
-        'AuraWall Pro — Experiência sem anúncios',
-        'Apoie o desenvolvimento independente e desbloqueie recursos avançados de criação.',
-        'Saiba mais',
-        'https://apps.microsoft.com/',
+        'Explore o Catálogo Web do AuraWall',
+        'Pesquise papéis de parede animados no navegador ou ative o AuraWall Pro sem anúncios.',
+        'Abrir Catálogo',
+        '/galeria',
         'Patrocinado'
       );
       insertAd.run(
         'ad-community-inline-1',
         'community-inline',
-        'Dica para criadores de Live Wallpaper',
-        'Exporte loops suaves em MP4 H.264 ou GIF otimizado para alcançar mais downloads na galeria.',
-        'Guia de criação',
-        'https://learn.microsoft.com/windows/apps/',
-        'Anúncio'
+        'AuraWall Pro — Experiência sem anúncios',
+        'Remova os banners do Estúdio em todos os seus recursos com uma chave vitalícia.',
+        'Conhecer Pro',
+        '/pro',
+        'AuraWall Pro'
       );
     }
   }
@@ -549,6 +569,89 @@ export class WallpaperRepository {
       targetUrl: row.target_url,
       badge: row.badge,
     }));
+  }
+
+  createProLicense(input: {
+    licenseKey: string;
+    buyerEmail?: string | null;
+    plan?: string;
+    createdAt?: string;
+  }): ProLicenseRow {
+    const normalizedKey = input.licenseKey.trim().toUpperCase();
+    const plan = input.plan?.trim() || 'pro-lifetime';
+    const createdAt = input.createdAt || new Date().toISOString();
+    const buyerEmail = input.buyerEmail?.trim() || null;
+
+    this.db
+      .prepare(
+        `INSERT INTO pro_licenses (license_key, buyer_email, plan, status, activated_client_id, created_at, activated_at)
+         VALUES (?, ?, ?, 'active', NULL, ?, NULL)`
+      )
+      .run(normalizedKey, buyerEmail, plan, createdAt);
+
+    return this.db
+      .prepare(`SELECT * FROM pro_licenses WHERE license_key = ?`)
+      .get(normalizedKey) as unknown as ProLicenseRow;
+  }
+
+  listProLicenses(limit = 100): ProLicenseRow[] {
+    const safeLimit = Math.min(500, Math.max(1, Math.floor(limit || 100)));
+    return this.db
+      .prepare(`SELECT * FROM pro_licenses ORDER BY created_at DESC LIMIT ?`)
+      .all(safeLimit) as unknown as ProLicenseRow[];
+  }
+
+  revokeProLicense(licenseKey: string): boolean {
+    const normalizedKey = licenseKey.trim().toUpperCase();
+    const res = this.db
+      .prepare(`UPDATE pro_licenses SET status = 'revoked' WHERE license_key = ?`)
+      .run(normalizedKey);
+    return Number(res.changes || 0) > 0;
+  }
+
+  activateProLicense(
+    licenseKey: string,
+    clientId: string | null
+  ):
+    | { ok: true; plan: string; activatedAt: string }
+    | { ok: false; code: 403 | 404 | 409; error: string } {
+    const normalizedKey = licenseKey.trim().toUpperCase();
+    const row = this.db
+      .prepare(`SELECT * FROM pro_licenses WHERE license_key = ?`)
+      .get(normalizedKey) as ProLicenseRow | undefined;
+
+    if (!row) {
+      return { ok: false, code: 404, error: 'Chave de licença não encontrada.' };
+    }
+    if (row.status !== 'active') {
+      return { ok: false, code: 403, error: 'Esta chave de licença foi revogada.' };
+    }
+    if (
+      row.activated_client_id &&
+      clientId &&
+      row.activated_client_id !== clientId
+    ) {
+      return {
+        ok: false,
+        code: 409,
+        error: 'Esta licença já está ativada em outro dispositivo.',
+      };
+    }
+
+    const activatedAt = row.activated_at || new Date().toISOString();
+    if (!row.activated_client_id || !row.activated_at) {
+      this.db
+        .prepare(
+          `UPDATE pro_licenses SET activated_client_id = ?, activated_at = ? WHERE license_key = ?`
+        )
+        .run(row.activated_client_id || clientId, activatedAt, normalizedKey);
+    }
+
+    return {
+      ok: true,
+      plan: row.plan,
+      activatedAt,
+    };
   }
 
   close(): void {
