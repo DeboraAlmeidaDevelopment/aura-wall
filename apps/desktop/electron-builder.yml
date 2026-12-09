@@ -1,5 +1,6 @@
 appId: com.aurawall.studio
 productName: AuraWall
+electronVersion: "45.6.1"
 copyright: Copyright © 2026 AuraWall Contributors
 directories:
   output: release

@@ -13,8 +13,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json",
     "package:win": "npm run build && electron-builder --win nsis --config electron-builder.yml",
     "package:appx": "npm run build && electron-builder --win appx --config electron-builder.yml",
-    "package:linux": "npm run build && electron-builder --linux snap AppImage deb --config electron-builder.yml",
-    "package:snap": "npm run build && electron-builder --linux snap --config electron-builder.yml"
+    "package:linux": "npm run build && electron-builder --linux snap AppImage deb --config electron-builder.yml --publish never",
+    "package:snap": "npm run build && electron-builder --linux snap --config electron-builder.yml --publish never"
   },
   "dependencies": {
     "@aurawall/shared": "*",
