@@ -48,6 +48,7 @@ nsis:
   createStartMenuShortcut: true
 linux:
   executableName: aurawall
+  artifactName: "aurawall_${version}_${arch}.${ext}"
   icon: build/icons
   category: Utility
   maintainer: AuraWall Contributors <support@aurawall.app>
@@ -70,8 +71,14 @@ linux:
     - target: deb
       arch:
         - x64
+deb:
+  packageName: aurawall
+  artifactName: "aurawall_${version}_${arch}.${ext}"
+appImage:
+  artifactName: "AuraWall-${version}-${arch}.${ext}"
 snapcraft:
   base: core22
+  artifactName: "aurawall_${version}_${arch}.${ext}"
   core22:
     confinement: strict
     grade: stable
