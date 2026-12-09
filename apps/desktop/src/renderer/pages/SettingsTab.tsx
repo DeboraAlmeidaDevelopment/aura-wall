@@ -221,7 +221,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
             type="url"
             value={settings.communityApiUrl}
             onChange={(e) => onUpdateSettings({ communityApiUrl: e.target.value })}
-            placeholder="https://peaceful-forestgreen-mink-60.hostingersite.com"
+            placeholder="https://aura-wall.com.br"
             className="w-full rounded-xl border border-slate-700 bg-surface-850 px-3.5 py-2 text-xs text-white outline-none focus:border-accent-500"
           />
           <p className="mt-1 text-[11px] text-slate-400">

@@ -16,6 +16,10 @@ export interface WebRenderConfig {
   proCheckoutUrl: string | null;
   windowsDownloadUrl: string;
   linuxDownloadUrl: string;
+  linuxDebDownloadUrl: string;
+  linuxAppImageDownloadUrl: string;
+  linuxSnapDownloadUrl: string;
+  releasesPageUrl: string;
 }
 
 export interface CatalogFilterParams {
@@ -214,7 +218,7 @@ function renderLayout(opts: {
         <a href="/pro">AuraWall Pro</a>
         <a href="/sobre">Sobre</a>
         <a href="/contato">Contato</a>
-        <a class="nav-cta" href="${escapeHtml(normalizeUrl(opts.config.windowsDownloadUrl))}" target="_blank" rel="noopener">Baixar App</a>
+        <a class="nav-cta" href="/#download">Baixar App</a>
       </nav>
     </div>
   </header>
@@ -362,10 +366,11 @@ export function renderLandingPage(params: {
       <div class="btn-row">
         <a class="btn btn-primary" href="${escapeHtml(
           normalizeUrl(config.windowsDownloadUrl)
-        )}" target="_blank" rel="noopener">Baixar para Windows</a>
+        )}" download>Baixar para Windows (.exe)</a>
         <a class="btn btn-secondary" href="${escapeHtml(
-          normalizeUrl(config.linuxDownloadUrl)
-        )}" target="_blank" rel="noopener">Baixar para Linux / Ubuntu</a>
+          normalizeUrl(config.linuxDebDownloadUrl)
+        )}" download>Baixar para Ubuntu (.deb)</a>
+        <a class="btn btn-secondary" href="#download">Outros formatos Linux</a>
         <a class="btn btn-secondary" href="#catalogo">Explorar Wallpapers</a>
         <a class="btn btn-pro" href="/pro">Conhecer AuraWall Pro</a>
       </div>
@@ -387,6 +392,51 @@ export function renderLandingPage(params: {
       <div class="card">
         <h3>Sincronizado com o Aplicativo</h3>
         <p>Todos os itens listados neste catálogo web também aparecem na aba Comunidade dentro do AuraWall Desktop.</p>
+      </div>
+    </section>
+
+    <section class="section" id="download">
+      <div class="section-head">
+        <div>
+          <h2>Baixar AuraWall Desktop</h2>
+          <p>Download direto dos instaladores oficiais para Windows 10/11 e Ubuntu / Linux (x64).</p>
+        </div>
+        <a class="btn btn-secondary btn-sm" href="${escapeHtml(
+          normalizeUrl(config.releasesPageUrl)
+        )}" target="_blank" rel="noopener">Ver Release no GitHub →</a>
+      </div>
+      <div class="plans-grid">
+        <div class="plan-card">
+          <h3>Windows 10/11 (x64)</h3>
+          <p style="margin:6px 0 14px;color:var(--muted);font-size:0.9rem;">
+            Instalador padrão para desktop (<code>AuraWall-Setup-1.0.0-x64.exe</code>) já conectado ao catálogo oficial.
+          </p>
+          <div class="btn-row">
+            <a class="btn btn-primary btn-sm" href="${escapeHtml(
+              normalizeUrl(config.windowsDownloadUrl)
+            )}" download>Baixar .exe (Windows)</a>
+          </div>
+        </div>
+        <div class="plan-card">
+          <h3>Ubuntu / Linux (x64)</h3>
+          <p style="margin:6px 0 12px;color:var(--muted);font-size:0.9rem;">
+            Escolha o formato ideal para sua distribuição Ubuntu ou derivada:
+          </p>
+          <div class="btn-row" style="margin-bottom:12px;">
+            <a class="btn btn-primary btn-sm" href="${escapeHtml(
+              normalizeUrl(config.linuxDebDownloadUrl)
+            )}" download>Ubuntu / Debian (.deb) — Recomendado</a>
+            <a class="btn btn-secondary btn-sm" href="${escapeHtml(
+              normalizeUrl(config.linuxAppImageDownloadUrl)
+            )}" download>Portátil (.AppImage)</a>
+            <a class="btn btn-secondary btn-sm" href="${escapeHtml(
+              normalizeUrl(config.linuxSnapDownloadUrl)
+            )}" download>Pacote Snap (.snap)</a>
+          </div>
+          <p style="margin:0;color:var(--muted);font-size:0.82rem;">
+            Instalação rápida no Ubuntu: <code>sudo apt install ./aurawall_1.0.0_amd64.deb</code>
+          </p>
+        </div>
       </div>
     </section>
 
@@ -554,9 +604,7 @@ export function renderWallpaperDetailPage(params: {
           <a class="btn btn-primary" href="${escapeHtml(item.mediaUrl)}" download>Baixar arquivo (${escapeHtml(
     item.mediaType.toUpperCase()
   )})</a>
-          <a class="btn btn-secondary" href="${escapeHtml(
-            normalizeUrl(config.windowsDownloadUrl)
-          )}" target="_blank" rel="noopener">Abrir no AuraWall Desktop</a>
+          <a class="btn btn-secondary" href="/#download">Baixar AuraWall Desktop</a>
         </div>
         <p style="margin-top:12px;font-size:0.84rem;color:var(--muted);">
           Dica: no AuraWall Desktop, procure por <strong>${escapeHtml(item.name)}</strong> na aba <strong>Comunidade</strong> e clique em <strong>Baixar e Usar</strong> para aplicar com um clique.

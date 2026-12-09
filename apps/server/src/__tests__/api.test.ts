@@ -64,6 +64,11 @@ describe('AuraWall Community API', () => {
     expect(htmlRootRes.headers.get('content-type')).toContain('text/html');
     const rootHtml = await htmlRootRes.text();
     expect(rootHtml).toContain('AuraWall');
+    expect(rootHtml).toContain('id="download"');
+    expect(rootHtml).toContain('AuraWall-Setup-1.0.0-x64.exe');
+    expect(rootHtml).toContain('aurawall_1.0.0_amd64.deb');
+    expect(rootHtml).toContain('AuraWall-1.0.0-x86_64.AppImage');
+    expect(rootHtml).toContain('aurawall_1.0.0_amd64.snap');
     expect(rootHtml).toContain('pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1234567890123456');
     expect(rootHtml).toContain('/galeria');
     expect(rootHtml).toContain('/privacidade');

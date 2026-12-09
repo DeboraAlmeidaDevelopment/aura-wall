@@ -11,7 +11,7 @@
     "build:renderer": "vite build",
     "build": "node scripts/generate-assets.mjs && npm run build:electron && npm run build:renderer",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json",
-    "package:win": "npm run build && electron-builder --win nsis --config electron-builder.yml",
+    "package:win": "npm run build && electron-builder --win nsis --config electron-builder.yml --publish never",
     "package:appx": "npm run build && electron-builder --win appx --config electron-builder.yml",
     "package:linux": "npm run build && electron-builder --linux snap AppImage deb --config electron-builder.yml --publish never",
     "package:snap": "npm run build && electron-builder --linux snap --config electron-builder.yml --publish never"

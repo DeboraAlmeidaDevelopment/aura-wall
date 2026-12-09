@@ -12,6 +12,7 @@ import {
   validateUploadMetadata,
   type MediaType,
 } from '@aurawall/shared';
+import { DEFAULT_DOWNLOAD_URLS } from './config.js';
 import { mapWallpaperRowToDto, WallpaperRepository } from './db/database.js';
 import { StorageService } from './services/storageService.js';
 import {
@@ -41,6 +42,10 @@ export interface CreateAppOptions {
   proCheckoutUrl?: string | null;
   windowsDownloadUrl?: string;
   linuxDownloadUrl?: string;
+  linuxDebDownloadUrl?: string;
+  linuxAppImageDownloadUrl?: string;
+  linuxSnapDownloadUrl?: string;
+  releasesPageUrl?: string;
 }
 
 interface RateBucket {
@@ -196,21 +201,26 @@ export function createApp(options: CreateAppOptions) {
   const reportRateLimit = createMemoryRateLimiter(30, 15 * 60 * 1000);
   const proActivateRateLimit = createMemoryRateLimiter(20, 15 * 60 * 1000);
 
-  const buildWebConfig = (req: Request): WebRenderConfig => ({
-    baseUrl: resolveRequestBaseUrl(req, options.publicBaseUrl),
-    adsenseClientId: options.adsenseClientId?.trim() || null,
-    adsenseSlotHeader: options.adsenseSlotHeader?.trim() || null,
-    adsenseSlotCatalog: options.adsenseSlotCatalog?.trim() || null,
-    adsenseSlotDetail: options.adsenseSlotDetail?.trim() || null,
-    contactEmail: options.contactEmail?.trim() || 'contato@aurawall.app',
-    proCheckoutUrl: options.proCheckoutUrl?.trim() || null,
-    windowsDownloadUrl:
-      options.windowsDownloadUrl?.trim() ||
-      'https://github.com/DeboraAlmeidaDevelopment/aura-wall/releases',
-    linuxDownloadUrl:
-      options.linuxDownloadUrl?.trim() ||
-      'https://github.com/DeboraAlmeidaDevelopment/aura-wall/releases',
-  });
+  const buildWebConfig = (req: Request): WebRenderConfig => {
+    const linuxFallback = options.linuxDownloadUrl?.trim() || DEFAULT_DOWNLOAD_URLS.linuxDeb;
+    return {
+      baseUrl: resolveRequestBaseUrl(req, options.publicBaseUrl),
+      adsenseClientId: options.adsenseClientId?.trim() || null,
+      adsenseSlotHeader: options.adsenseSlotHeader?.trim() || null,
+      adsenseSlotCatalog: options.adsenseSlotCatalog?.trim() || null,
+      adsenseSlotDetail: options.adsenseSlotDetail?.trim() || null,
+      contactEmail: options.contactEmail?.trim() || 'contato@aurawall.app',
+      proCheckoutUrl: options.proCheckoutUrl?.trim() || null,
+      windowsDownloadUrl: options.windowsDownloadUrl?.trim() || DEFAULT_DOWNLOAD_URLS.windows,
+      linuxDownloadUrl: linuxFallback,
+      linuxDebDownloadUrl: options.linuxDebDownloadUrl?.trim() || linuxFallback,
+      linuxAppImageDownloadUrl:
+        options.linuxAppImageDownloadUrl?.trim() || DEFAULT_DOWNLOAD_URLS.linuxAppImage,
+      linuxSnapDownloadUrl:
+        options.linuxSnapDownloadUrl?.trim() || DEFAULT_DOWNLOAD_URLS.linuxSnap,
+      releasesPageUrl: options.releasesPageUrl?.trim() || DEFAULT_DOWNLOAD_URLS.releasesPage,
+    };
+  };
 
   const parseCatalogParams = (req: Request) => {
     const q = typeof req.query.q === 'string' ? req.query.q : undefined;

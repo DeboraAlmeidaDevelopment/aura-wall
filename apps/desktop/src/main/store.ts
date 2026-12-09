@@ -44,7 +44,7 @@ const DEFAULT_SETTINGS: AppSettings = {
     brightness: 1,
   },
   communityApiUrl:
-    process.env.AURAWALL_API_URL || 'https://peaceful-forestgreen-mink-60.hostingersite.com',
+    process.env.AURAWALL_API_URL || 'https://aura-wall.com.br',
   adsConsentPersonalized: false,
   proAdFreeUnlocked: false,
   proLicenseKey: null,

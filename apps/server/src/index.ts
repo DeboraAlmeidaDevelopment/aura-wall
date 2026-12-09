@@ -17,6 +17,10 @@ const { app, repo } = createApp({
   proCheckoutUrl: config.proCheckoutUrl,
   windowsDownloadUrl: config.windowsDownloadUrl,
   linuxDownloadUrl: config.linuxDownloadUrl,
+  linuxDebDownloadUrl: config.linuxDebDownloadUrl,
+  linuxAppImageDownloadUrl: config.linuxAppImageDownloadUrl,
+  linuxSnapDownloadUrl: config.linuxSnapDownloadUrl,
+  releasesPageUrl: config.releasesPageUrl,
 });
 
 const server = app.listen(config.port, () => {
