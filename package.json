@@ -1,0 +1,21 @@
+{
+  "name": "aurawall-community-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "server.mjs",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "build": "node -e \"console.log('AuraWall server bundle pronto')\""
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "helmet": "^8.0.0",
+    "multer": "^2.5.0",
+    "uuid": "^11.0.5"
+  }
+}
