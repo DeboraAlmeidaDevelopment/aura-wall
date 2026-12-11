@@ -435,16 +435,15 @@ app.whenReady().then(async () => {
   wallpaperManager.setStateListener(emitSnapshot);
   screensaverManager.setStateListener(emitSnapshot);
 
-  screen.on('display-added', () => {
+  const emitDisplaysChanged = () => {
     if (mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.webContents.send('displays:changed', mapElectronDisplays());
     }
-  });
-  screen.on('display-removed', () => {
-    if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send('displays:changed', mapElectronDisplays());
-    }
-  });
+  };
+
+  screen.on('display-added', emitDisplaysChanged);
+  screen.on('display-removed', emitDisplaysChanged);
+  screen.on('display-metrics-changed', emitDisplaysChanged);
 
   registerIpcHandlers();
   await wallpaperManager.init();

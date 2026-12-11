@@ -22,6 +22,7 @@ export interface DisplayInfo {
   bounds: DisplayBounds;
   workArea: DisplayBounds;
   scaleFactor: number;
+  physicalBounds?: DisplayBounds;
 }
 
 export interface MediaPlaybackPreset {

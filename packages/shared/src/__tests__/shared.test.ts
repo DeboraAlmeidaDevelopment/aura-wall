@@ -5,6 +5,7 @@ import {
   computeVirtualDesktopBounds,
   COPYRIGHT_TERMS_VERSION,
   detectMediaMagicBytes,
+  getDisplayPhysicalSize,
   normalizeTags,
   toRelativeBounds,
   validateUploadMetadata,
@@ -107,5 +108,22 @@ describe('@aurawall/shared', () => {
       height: 200,
       tile: true,
     });
+  });
+
+  it('calcula resolução física a partir de scaleFactor e prioriza physicalBounds', () => {
+    expect(
+      getDisplayPhysicalSize({
+        bounds: { x: 0, y: 0, width: 2560, height: 1440 },
+        scaleFactor: 1.5,
+      })
+    ).toEqual({ width: 3840, height: 2160 });
+
+    expect(
+      getDisplayPhysicalSize({
+        bounds: { x: 0, y: 0, width: 2560, height: 1440 },
+        scaleFactor: 1.5,
+        physicalBounds: { x: 0, y: 0, width: 3840, height: 2160 },
+      })
+    ).toEqual({ width: 3840, height: 2160 });
   });
 });

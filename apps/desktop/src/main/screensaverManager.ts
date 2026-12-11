@@ -3,39 +3,12 @@ import { computeVirtualDesktopBounds, type DisplayBounds } from '@aurawall/share
 import type { SurfaceInitPayload } from '../shared/ipc.js';
 import { getLinuxIdleTimeMs, isLinuxFullscreenActive } from './linuxDesktop.js';
 import type { AppStore } from './store.js';
-import { mapElectronDisplays, type WallpaperManager } from './wallpaperManager.js';
+import { dipRectToPhysical, mapElectronDisplays, type WallpaperManager } from './wallpaperManager.js';
 import {
   getSystemIdleTimeMs,
   isForegroundWindowFullscreen,
   removeTopLevelWindowBorder,
 } from './win32Desktop.js';
-
-function dipRectToPhysical(bounds: DisplayBounds, fallbackScale = 1): DisplayBounds {
-  if (process.platform === 'win32') {
-    try {
-      const converted = screen.dipToScreenRect(
-        null as unknown as BrowserWindow,
-        {
-          x: Math.round(bounds.x),
-          y: Math.round(bounds.y),
-          width: Math.round(bounds.width),
-          height: Math.round(bounds.height),
-        }
-      );
-      if (converted && converted.width > 0 && converted.height > 0) {
-        return converted;
-      }
-    } catch {
-      // Fallback abaixo
-    }
-  }
-  return {
-    x: Math.round(bounds.x * fallbackScale),
-    y: Math.round(bounds.y * fallbackScale),
-    width: Math.round(bounds.width * fallbackScale),
-    height: Math.round(bounds.height * fallbackScale),
-  };
-}
 
 export class ScreensaverManager {
   private readonly windows = new Map<string, BrowserWindow>();
@@ -129,7 +102,7 @@ export class ScreensaverManager {
     const virtualBounds = computeVirtualDesktopBounds(displays);
     const physicalDisplayMap = new Map<string, DisplayBounds>();
     const physicalDisplays = displays.map((d) => {
-      const phys = dipRectToPhysical(d.bounds, d.scaleFactor);
+      const phys = d.physicalBounds ?? dipRectToPhysical(d.bounds, d.scaleFactor);
       physicalDisplayMap.set(d.id, phys);
       return { ...d, bounds: phys };
     });

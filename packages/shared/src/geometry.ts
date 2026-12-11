@@ -38,6 +38,27 @@ export function toRelativeBounds(
   };
 }
 
+export function getDisplayPhysicalSize(
+  display: Pick<DisplayInfo, 'bounds' | 'scaleFactor' | 'physicalBounds'>
+): { width: number; height: number } {
+  if (
+    display.physicalBounds &&
+    display.physicalBounds.width > 0 &&
+    display.physicalBounds.height > 0
+  ) {
+    return {
+      width: Math.round(display.physicalBounds.width),
+      height: Math.round(display.physicalBounds.height),
+    };
+  }
+  const scale =
+    Number.isFinite(display.scaleFactor) && display.scaleFactor > 0 ? display.scaleFactor : 1;
+  return {
+    width: Math.max(1, Math.round(display.bounds.width * scale)),
+    height: Math.max(1, Math.round(display.bounds.height * scale)),
+  };
+}
+
 /**
  * Gera a sequência de índices de frames para reprodução em boomerang sem duplicar extremos.
  * Ex: frameCount = 4 -> [0, 1, 2, 3, 2, 1]

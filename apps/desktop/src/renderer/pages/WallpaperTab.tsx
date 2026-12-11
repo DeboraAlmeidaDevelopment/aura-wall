@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import {
   computeVirtualDesktopBounds,
+  getDisplayPhysicalSize,
   type AppSettings,
   type DisplayInfo,
   type LocalWallpaperItem,
@@ -230,6 +231,8 @@ export const WallpaperTab: React.FC<WallpaperTabProps> = ({
                 ((display.bounds.y - virtualBounds.y) / virtualBounds.height) * 100;
               const widthPct = (display.bounds.width / virtualBounds.width) * 100;
               const heightPct = (display.bounds.height / virtualBounds.height) * 100;
+              const phys = getDisplayPhysicalSize(display);
+              const scalePct = Math.round((display.scaleFactor || 1) * 100);
               const isSelected =
                 settings.spanMode === 'per-monitor' && selectedDisplayId === display.id;
 
@@ -237,6 +240,7 @@ export const WallpaperTab: React.FC<WallpaperTabProps> = ({
                 <button
                   key={display.id}
                   type="button"
+                  title={`${display.label} • ${phys.width}×${phys.height} (${scalePct}%)`}
                   onClick={() => setSelectedDisplayId(display.id)}
                   style={{
                     left: `${leftPct}%`,
@@ -251,9 +255,14 @@ export const WallpaperTab: React.FC<WallpaperTabProps> = ({
                   }`}
                 >
                   <span className="text-xs font-bold">{idx + 1}</span>
-                  <span className="max-w-full truncate text-[10px] text-slate-400">
-                    {display.bounds.width}×{display.bounds.height}
+                  <span className="max-w-full truncate text-[10px] text-slate-300">
+                    {phys.width}×{phys.height}
                   </span>
+                  {scalePct !== 100 && (
+                    <span className="max-w-full truncate text-[9px] text-slate-500">
+                      Escala {scalePct}%
+                    </span>
+                  )}
                 </button>
               );
             })}

@@ -30,19 +30,7 @@ export interface SurfaceWindowEntry {
   attached: boolean;
 }
 
-export function mapElectronDisplays(): DisplayInfo[] {
-  const primary = screen.getPrimaryDisplay();
-  return screen.getAllDisplays().map((d, index) => ({
-    id: String(d.id),
-    label: d.label || `Monitor ${index + 1}${d.id === primary.id ? ' (Principal)' : ''}`,
-    primary: d.id === primary.id,
-    bounds: { ...d.bounds },
-    workArea: { ...d.workArea },
-    scaleFactor: d.scaleFactor,
-  }));
-}
-
-function dipRectToPhysical(bounds: DisplayBounds, fallbackScale = 1): DisplayBounds {
+export function dipRectToPhysical(bounds: DisplayBounds, fallbackScale = 1): DisplayBounds {
   if (process.platform === 'win32') {
     try {
       const converted = screen.dipToScreenRect(
@@ -67,6 +55,25 @@ function dipRectToPhysical(bounds: DisplayBounds, fallbackScale = 1): DisplayBou
     width: Math.round(bounds.width * fallbackScale),
     height: Math.round(bounds.height * fallbackScale),
   };
+}
+
+function applyNonWinBounds(win: BrowserWindow, bounds: DisplayBounds): void {
+  win.setResizable(true);
+  win.setBounds(bounds);
+  win.setResizable(false);
+}
+
+export function mapElectronDisplays(): DisplayInfo[] {
+  const primary = screen.getPrimaryDisplay();
+  return screen.getAllDisplays().map((d, index) => ({
+    id: String(d.id),
+    label: d.label || `Monitor ${index + 1}${d.id === primary.id ? ' (Principal)' : ''}`,
+    primary: d.id === primary.id,
+    bounds: { ...d.bounds },
+    workArea: { ...d.workArea },
+    scaleFactor: d.scaleFactor,
+    physicalBounds: dipRectToPhysical(d.bounds, d.scaleFactor),
+  }));
 }
 
 export class WallpaperManager {
@@ -231,7 +238,7 @@ export class WallpaperManager {
     const virtualDipBounds = computeVirtualDesktopBounds(displays);
     const physicalDisplayMap = new Map<string, DisplayBounds>();
     const physicalDisplays: DisplayInfo[] = displays.map((d) => {
-      const phys = dipRectToPhysical(d.bounds, d.scaleFactor);
+      const phys = d.physicalBounds ?? dipRectToPhysical(d.bounds, d.scaleFactor);
       physicalDisplayMap.set(d.id, phys);
       return { ...d, bounds: phys };
     });
@@ -334,7 +341,7 @@ export class WallpaperManager {
             updateAttachedWindowBounds(entry.window.getNativeWindowHandle(), relativePhysical);
             refreshDesktopZOrder(entry.window.getNativeWindowHandle());
           } else {
-            entry.window.setBounds(spec.dipBounds);
+            applyNonWinBounds(entry.window, spec.dipBounds);
           }
           entry.window.webContents.send('surface:update', entry.payload);
         }
@@ -441,7 +448,7 @@ export class WallpaperManager {
             }
           }, 120);
         } else {
-          win.setBounds(spec.dipBounds);
+          applyNonWinBounds(win, spec.dipBounds);
         }
 
         const engineMode =
