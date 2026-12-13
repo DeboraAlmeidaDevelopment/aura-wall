@@ -2,13 +2,13 @@ import path from 'node:path';
 
 export const DEFAULT_DOWNLOAD_URLS = {
   windows:
-    'https://github.com/DeboraAlmeidaDevelopment/aura-wall/releases/latest/download/AuraWall-Setup-1.0.0-x64.exe',
+    'https://github.com/DeboraAlmeidaDevelopment/aura-wall/releases/latest/download/AuraWall-Setup-1.0.1-x64.exe',
   linuxDeb:
-    'https://github.com/DeboraAlmeidaDevelopment/aura-wall/releases/latest/download/aurawall_1.0.0_amd64.deb',
+    'https://github.com/DeboraAlmeidaDevelopment/aura-wall/releases/latest/download/aurawall_1.0.1_amd64.deb',
   linuxAppImage:
-    'https://github.com/DeboraAlmeidaDevelopment/aura-wall/releases/latest/download/AuraWall-1.0.0-x86_64.AppImage',
+    'https://github.com/DeboraAlmeidaDevelopment/aura-wall/releases/latest/download/AuraWall-1.0.1-x86_64.AppImage',
   linuxSnap:
-    'https://github.com/DeboraAlmeidaDevelopment/aura-wall/releases/latest/download/aurawall_1.0.0_amd64.snap',
+    'https://github.com/DeboraAlmeidaDevelopment/aura-wall/releases/latest/download/aurawall_1.0.1_amd64.snap',
   releasesPage: 'https://github.com/DeboraAlmeidaDevelopment/aura-wall/releases/latest',
 } as const;
 

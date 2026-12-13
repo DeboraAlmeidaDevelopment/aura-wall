@@ -409,7 +409,7 @@ export function renderLandingPage(params: {
         <div class="plan-card">
           <h3>Windows 10/11 (x64)</h3>
           <p style="margin:6px 0 14px;color:var(--muted);font-size:0.9rem;">
-            Instalador padrão para desktop (<code>AuraWall-Setup-1.0.0-x64.exe</code>) já conectado ao catálogo oficial.
+            Instalador padrão para desktop (<code>AuraWall-Setup-1.0.1-x64.exe</code>) já conectado ao catálogo oficial.
           </p>
           <div class="btn-row">
             <a class="btn btn-primary btn-sm" href="${escapeHtml(
@@ -434,7 +434,10 @@ export function renderLandingPage(params: {
             )}" download>Pacote Snap (.snap)</a>
           </div>
           <p style="margin:0;color:var(--muted);font-size:0.82rem;">
-            Instalação rápida no Ubuntu: <code>sudo apt install ./aurawall_1.0.0_amd64.deb</code>
+            Instalação rápida no Ubuntu: <code>sudo apt install ./aurawall_1.0.1_amd64.deb</code>
+          </p>
+          <p style="margin:8px 0 0;color:var(--muted);font-size:0.8rem;">
+            No Ubuntu, o Live Wallpaper no desktop requer sessão <strong>Ubuntu on Xorg (X11)</strong>; Estúdio, Comunidade e Proteção de Tela funcionam também em Wayland.
           </p>
         </div>
       </div>

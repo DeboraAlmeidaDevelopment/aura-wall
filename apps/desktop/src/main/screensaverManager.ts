@@ -177,6 +177,7 @@ export class ScreensaverManager {
         movable: false,
         minimizable: false,
         maximizable: false,
+        closable: process.platform === 'linux',
         enableLargerThanScreen: true,
         show: false,
         backgroundColor: config.backgroundColor || '#000000',
@@ -198,9 +199,17 @@ export class ScreensaverManager {
 
       this.windows.set(spec.surfaceId, win);
 
+      win.webContents.on('before-input-event', (_event, input) => {
+        if (input.key === 'Escape') {
+          this.dismiss();
+        }
+      });
+
       win.once('ready-to-show', () => {
         if (win.isDestroyed()) return;
-        win.setBounds(spec.bounds);
+        if (process.platform !== 'linux') {
+          win.setBounds(spec.bounds);
+        }
         if (process.platform === 'win32') {
           removeTopLevelWindowBorder(win.getNativeWindowHandle(), spec.physicalBounds);
         }

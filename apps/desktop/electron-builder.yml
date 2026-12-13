@@ -49,6 +49,7 @@ nsis:
   createStartMenuShortcut: true
 linux:
   executableName: aurawall
+  syncDesktopName: true
   artifactName: "aurawall_${version}_${arch}.${ext}"
   icon: build/icons
   category: Utility
@@ -75,6 +76,20 @@ linux:
 deb:
   packageName: aurawall
   artifactName: "aurawall_${version}_${arch}.${ext}"
+  depends:
+    - libgtk-3-0t64 | libgtk-3-0
+    - libnotify4
+    - libnss3
+    - libxss1
+    - libxtst6
+    - xdg-utils
+    - libatspi2.0-0t64 | libatspi2.0-0
+    - libuuid1
+    - libsecret-1-0
+  recommends:
+    - libayatana-appindicator3-1 | libappindicator3-1
+    - ffmpeg
+    - x11-utils
 appImage:
   artifactName: "AuraWall-${version}-${arch}.${ext}"
 snapcraft:

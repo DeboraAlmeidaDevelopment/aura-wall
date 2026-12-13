@@ -22,6 +22,7 @@ export interface WallpaperStateSnapshot {
   pauseReason: 'user' | 'fullscreen' | 'battery' | 'screensaver' | null;
   screensaverActive: boolean;
   ffmpegAvailable: boolean;
+  desktopWarning?: string | null;
 }
 
 export interface ImportMediaMetadata {

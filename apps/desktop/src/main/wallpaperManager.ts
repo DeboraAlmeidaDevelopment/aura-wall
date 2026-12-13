@@ -84,6 +84,7 @@ export class WallpaperManager {
   private batteryPaused = false;
   private screensaverPaused = false;
   private ffmpegAvailable = false;
+  private desktopWarning: string | null = null;
   private monitorTimer: NodeJS.Timeout | null = null;
   private onStateChangedCallback: ((snapshot: WallpaperStateSnapshot) => void) | null = null;
 
@@ -171,6 +172,7 @@ export class WallpaperManager {
       pauseReason,
       screensaverActive,
       ffmpegAvailable: this.ffmpegAvailable,
+      desktopWarning: this.desktopWarning,
     };
   }
 
@@ -228,11 +230,25 @@ export class WallpaperManager {
     this.batteryPaused = settings.pauseOnBattery && powerMonitor.isOnBatteryPower();
 
     if (!settings.wallpaperEnabled) {
+      this.desktopWarning = null;
       this.destroyAllSurfaces();
       const snap = this.getStateSnapshot();
       this.onStateChangedCallback?.(snap);
       return snap;
     }
+
+    const linuxMode = getLinuxDesktopEngineMode();
+    if (process.platform === 'linux' && linuxMode !== 'linux-x11-desktop') {
+      this.destroyAllSurfaces();
+      this.desktopWarning =
+        'Sessão Wayland detectada no Ubuntu/Linux: o GNOME Wayland bloqueia janelas de papel de parede atrás dos ícones. Para usar o Live Wallpaper no desktop sem travar a tela, selecione "Ubuntu on Xorg" na engrenagem da tela de login. Estúdio, Comunidade, Boomerang e Proteção de Tela continuam funcionando normalmente.';
+      this.store.updateSettings({ wallpaperEnabled: false });
+      const snap = this.getStateSnapshot();
+      this.onStateChangedCallback?.(snap);
+      return snap;
+    }
+
+    this.desktopWarning = null;
 
     const displays = mapElectronDisplays();
     const virtualDipBounds = computeVirtualDesktopBounds(displays);
@@ -354,8 +370,6 @@ export class WallpaperManager {
     this.destroyAllSurfaces();
     this.currentLayoutKey = nextLayoutKey;
 
-    const linuxMode = getLinuxDesktopEngineMode();
-
     for (const spec of resolvedSpecs) {
       const win = new BrowserWindow({
         x: spec.dipBounds.x,
@@ -377,7 +391,7 @@ export class WallpaperManager {
         movable: false,
         minimizable: false,
         maximizable: false,
-        closable: false,
+        closable: process.platform === 'linux',
         enableLargerThanScreen: true,
         show: false,
         backgroundColor: spec.playbackConfig.backgroundColor || '#090b10',
@@ -447,8 +461,6 @@ export class WallpaperManager {
               refreshDesktopZOrder(win.getNativeWindowHandle());
             }
           }, 120);
-        } else {
-          applyNonWinBounds(win, spec.dipBounds);
         }
 
         const engineMode =

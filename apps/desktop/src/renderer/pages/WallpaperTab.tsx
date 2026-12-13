@@ -193,6 +193,11 @@ export const WallpaperTab: React.FC<WallpaperTabProps> = ({
         </div>
 
         {/* Live Preview */}
+        {state.desktopWarning && (
+          <div className="rounded-xl border border-amber-500/40 bg-amber-950/40 px-3.5 py-2.5 text-xs leading-relaxed text-amber-200">
+            {state.desktopWarning}
+          </div>
+        )}
         <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-slate-800 bg-black shadow-xl">
           <MediaCanvasPlayer config={previewConfig} paused={state.paused} />
           <div className="pointer-events-none absolute bottom-3 left-3 flex items-center gap-2 rounded-lg bg-black/70 px-2.5 py-1 text-[11px] text-slate-200 backdrop-blur">

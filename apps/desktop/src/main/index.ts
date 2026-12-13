@@ -33,6 +33,40 @@ import { getDetectedDesktopEngineMode } from './win32Desktop.js';
 
 registerMediaSchemePrivileges();
 
+if (process.platform === 'linux') {
+  // Evita congelamento do compositor Vulkan no Electron 45 em drivers Linux/Ubuntu
+  app.commandLine.appendSwitch('disable-features', 'Vulkan');
+}
+
+function appendLog(level: string, message: string): void {
+  try {
+    const logPath = path.join(app.getPath('userData'), 'aurawall.log');
+    fs.mkdirSync(path.dirname(logPath), { recursive: true });
+    fs.appendFileSync(logPath, `[${new Date().toISOString()}] [${level}] ${message}\n`, 'utf8');
+  } catch {
+    // Silencioso para nunca derrubar o processo por erro de log
+  }
+}
+
+process.on('uncaughtException', (err) => {
+  appendLog('uncaughtException', err?.stack || String(err));
+  console.error('[AuraWall] uncaughtException:', err);
+});
+
+process.on('unhandledRejection', (reason) => {
+  const detail = reason instanceof Error ? reason.stack || reason.message : String(reason);
+  appendLog('unhandledRejection', detail);
+  console.error('[AuraWall] unhandledRejection:', reason);
+});
+
+app.on('child-process-gone', (_event, details) => {
+  appendLog('child-process-gone', `${details.type} (${details.reason}) exit=${details.exitCode}`);
+});
+
+app.on('render-process-gone', (_event, _webContents, details) => {
+  appendLog('render-process-gone', `${details.reason} exit=${details.exitCode}`);
+});
+
 const gotSingleInstanceLock = app.requestSingleInstanceLock();
 if (!gotSingleInstanceLock) {
   app.quit();
@@ -40,6 +74,7 @@ if (!gotSingleInstanceLock) {
 
 let mainWindow: BrowserWindow | null = null;
 let tray: Tray | null = null;
+let trayAvailable = false;
 let isQuitting = false;
 
 let store: AppStore;
@@ -116,9 +151,14 @@ function createOrShowMainWindow(): void {
   });
 
   mainWindow.on('close', (event) => {
-    if (!isQuitting && store.getSettings().minimizeToTray) {
+    const canHideToTray =
+      store.getSettings().minimizeToTray && (process.platform !== 'linux' || trayAvailable);
+    if (!isQuitting && canHideToTray) {
       event.preventDefault();
       mainWindow?.hide();
+    } else if (!isQuitting) {
+      isQuitting = true;
+      app.quit();
     }
   });
 
@@ -181,15 +221,26 @@ function rebuildTrayMenu(): void {
 }
 
 function setupTray(): void {
-  const iconPath = resolveAssetPath('tray.png');
-  const icon = fs.existsSync(iconPath)
-    ? nativeImage.createFromPath(iconPath)
-    : nativeImage.createEmpty();
+  try {
+    const iconPath = resolveAssetPath('tray.png');
+    const icon = fs.existsSync(iconPath)
+      ? nativeImage.createFromPath(iconPath)
+      : nativeImage.createEmpty();
 
-  tray = new Tray(icon);
-  tray.setToolTip('AuraWall — Plano de Fundo Animado & Proteção de Tela');
-  tray.on('double-click', () => createOrShowMainWindow());
-  rebuildTrayMenu();
+    tray = new Tray(icon);
+    tray.setToolTip('AuraWall — Plano de Fundo Animado & Proteção de Tela');
+    if (process.platform === 'linux') {
+      tray.on('click', () => createOrShowMainWindow());
+    }
+    tray.on('double-click', () => createOrShowMainWindow());
+    trayAvailable = true;
+    rebuildTrayMenu();
+  } catch (err) {
+    trayAvailable = false;
+    tray = null;
+    appendLog('tray', err instanceof Error ? err.stack || err.message : String(err));
+    console.warn('[AuraWall] Falha ao iniciar ícone da bandeja:', err);
+  }
 }
 
 function registerIpcHandlers(): void {
@@ -405,62 +456,78 @@ app.on('window-all-closed', () => {
   }
 });
 
-app.whenReady().then(async () => {
-  store = new AppStore(app.getPath('userData'));
-  syncStartupRegistration(store.getSettings().startWithWindows);
-  boomerang = new BoomerangService(store.cacheDir);
+const handleShutdownSignal = () => {
+  isQuitting = true;
+  screensaverManager?.dispose();
+  wallpaperManager?.dispose();
+  app.quit();
+};
 
-  registerMediaProtocolHandler(
-    () => [store.libraryDir, store.cacheDir],
-    (filePath) => pendingPreviewPaths.has(path.resolve(filePath).toLowerCase())
-  );
+process.on('SIGTERM', handleShutdownSignal);
+process.on('SIGINT', handleShutdownSignal);
 
-  const preloadPath = path.join(__dirname, 'preload.cjs');
-  wallpaperManager = new WallpaperManager(store, boomerang, preloadPath, resolveSurfaceUrl);
-  screensaverManager = new ScreensaverManager(
-    store,
-    wallpaperManager,
-    preloadPath,
-    resolveSurfaceUrl
-  );
+app
+  .whenReady()
+  .then(async () => {
+    store = new AppStore(app.getPath('userData'));
+    syncStartupRegistration(store.getSettings().startWithWindows);
+    boomerang = new BoomerangService(store.cacheDir);
 
-  const emitSnapshot = () => {
-    const snap = wallpaperManager.getStateSnapshot(screensaverManager.isActive());
-    if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send('wallpaper:stateChanged', snap);
+    registerMediaProtocolHandler(
+      () => [store.libraryDir, store.cacheDir],
+      (filePath) => pendingPreviewPaths.has(path.resolve(filePath).toLowerCase())
+    );
+
+    const preloadPath = path.join(__dirname, 'preload.cjs');
+    wallpaperManager = new WallpaperManager(store, boomerang, preloadPath, resolveSurfaceUrl);
+    screensaverManager = new ScreensaverManager(
+      store,
+      wallpaperManager,
+      preloadPath,
+      resolveSurfaceUrl
+    );
+
+    const emitSnapshot = () => {
+      const snap = wallpaperManager.getStateSnapshot(screensaverManager.isActive());
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('wallpaper:stateChanged', snap);
+      }
+      rebuildTrayMenu();
+    };
+
+    wallpaperManager.setStateListener(emitSnapshot);
+    screensaverManager.setStateListener(emitSnapshot);
+
+    const emitDisplaysChanged = () => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('displays:changed', mapElectronDisplays());
+      }
+    };
+
+    screen.on('display-added', emitDisplaysChanged);
+    screen.on('display-removed', emitDisplaysChanged);
+    screen.on('display-metrics-changed', emitDisplaysChanged);
+
+    registerIpcHandlers();
+    await wallpaperManager.init();
+    screensaverManager.startMonitoring();
+    setupTray();
+
+    if (store.getSettings().wallpaperEnabled) {
+      await wallpaperManager.apply();
     }
-    rebuildTrayMenu();
-  };
 
-  wallpaperManager.setStateListener(emitSnapshot);
-  screensaverManager.setStateListener(emitSnapshot);
+    const startedMinimized = process.argv.includes('--minimized');
+    const startScreensaverOnly =
+      process.argv.includes('--screensaver') || process.argv.includes('/s');
 
-  const emitDisplaysChanged = () => {
-    if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send('displays:changed', mapElectronDisplays());
+    if (startScreensaverOnly) {
+      await screensaverManager.activate();
+    } else if (!startedMinimized) {
+      createOrShowMainWindow();
     }
-  };
-
-  screen.on('display-added', emitDisplaysChanged);
-  screen.on('display-removed', emitDisplaysChanged);
-  screen.on('display-metrics-changed', emitDisplaysChanged);
-
-  registerIpcHandlers();
-  await wallpaperManager.init();
-  screensaverManager.startMonitoring();
-  setupTray();
-
-  if (store.getSettings().wallpaperEnabled) {
-    await wallpaperManager.apply();
-  }
-
-  const startedMinimized = process.argv.includes('--minimized');
-  const startScreensaverOnly =
-    process.argv.includes('--screensaver') || process.argv.includes('/s');
-
-  if (startScreensaverOnly) {
-    await screensaverManager.activate();
-  } else if (!startedMinimized) {
-    createOrShowMainWindow();
-  }
-});
+  })
+  .catch((err) => {
+    appendLog('whenReady', err instanceof Error ? err.stack || err.message : String(err));
+    console.error('[AuraWall] Erro fatal na inicialização:', err);
+  });

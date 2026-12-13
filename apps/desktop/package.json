@@ -1,6 +1,7 @@
 {
   "name": "@aurawall/desktop",
-  "version": "1.0.0",
+  "version": "1.0.1",
+  "desktopName": "aurawall.desktop",
   "description": "AuraWall - Live Wallpapers em Vídeo/GIF, Proteção de Tela e Comunidade",
   "author": "AuraWall Contributors <support@aurawall.app>",
   "homepage": "https://github.com/DeboraAlmeidaDevelopment/aura-wall",
