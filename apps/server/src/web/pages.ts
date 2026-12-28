@@ -225,7 +225,8 @@ function renderLayout(opts: {
     .nav-links a:hover { color: #fff; }
     .nav-cta { background: var(--accent); color: #fff !important; padding: 8px 14px !important; border-radius: 10px; font-weight: 600; font-size: 0.85rem; }
     .nav-cta:hover { background: var(--accent-hover); }
-    main { padding: 32px 0 64px; min-height: 75vh; }
+    main.container { padding: 36px 20px 64px; min-height: 75vh; }
+    [id] { scroll-margin-top: 84px; }
     .hero { padding: 40px 28px; border: 1px solid var(--border); border-radius: 24px; background: radial-gradient(circle at top right, rgba(99,102,241,0.22), transparent 50%), radial-gradient(circle at bottom left, rgba(56,189,248,0.14), transparent 50%), var(--surface); }
     .hero-kicker { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px; background: rgba(99,102,241,0.16); border: 1px solid rgba(99,102,241,0.4); color: #c7d2fe; font-size: 0.78rem; font-weight: 600; margin-bottom: 14px; }
     .hero h1 { font-size: clamp(1.9rem, 3.6vw, 3rem); line-height: 1.12; margin: 0 0 14px; letter-spacing: -0.03em; }
@@ -305,7 +306,7 @@ function renderLayout(opts: {
       .footer-links a { padding: 6px 0; }
     }
     @media (max-width: 640px) {
-      main { padding: 20px 0 48px; }
+      main.container { padding: 24px 20px 48px; }
       .hero { padding: 24px 18px; border-radius: 18px; }
       .plan-card { padding: 18px; }
       .plan-card code { overflow-wrap: anywhere; }
