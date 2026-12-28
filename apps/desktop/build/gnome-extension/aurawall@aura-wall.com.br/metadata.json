@@ -1,0 +1,7 @@
+{
+  "uuid": "aurawall@aura-wall.com.br",
+  "name": "AuraWall Live Wallpaper Bridge",
+  "description": "Posiciona as superfícies animadas do AuraWall na camada de papel de parede do GNOME (Wayland e X11).",
+  "shell-version": ["45", "46", "47", "48", "49", "50"],
+  "url": "https://aura-wall.com.br"
+}

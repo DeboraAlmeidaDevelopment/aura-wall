@@ -161,23 +161,24 @@ export class ScreensaverManager {
       };
       this.payloads.set(spec.surfaceId, payload);
 
+      const isLinux = process.platform === 'linux';
       const win = new BrowserWindow({
         x: spec.bounds.x,
         y: spec.bounds.y,
         width: spec.bounds.width,
         height: spec.bounds.height,
         frame: false,
-        fullscreen: process.platform === 'linux',
+        fullscreen: false,
         thickFrame: false,
         roundedCorners: false,
         hasShadow: false,
         alwaysOnTop: true,
         skipTaskbar: true,
-        resizable: false,
-        movable: false,
+        resizable: isLinux,
+        movable: isLinux,
         minimizable: false,
         maximizable: false,
-        closable: process.platform === 'linux',
+        closable: isLinux,
         enableLargerThanScreen: true,
         show: false,
         backgroundColor: config.backgroundColor || '#000000',
@@ -191,35 +192,50 @@ export class ScreensaverManager {
 
       if (process.platform === 'win32') {
         removeTopLevelWindowBorder(win.getNativeWindowHandle(), spec.physicalBounds);
+        win.setAlwaysOnTop(true, 'screen-saver');
+        win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
       } else {
         win.setMenuBarVisibility(false);
+        win.setAlwaysOnTop(true);
+        win.setVisibleOnAllWorkspaces(true);
       }
-      win.setAlwaysOnTop(true, 'screen-saver');
-      win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
 
       this.windows.set(spec.surfaceId, win);
 
+      const openedAtMs = Date.now();
       win.webContents.on('before-input-event', (_event, input) => {
         if (input.key === 'Escape') {
+          this.dismiss();
+          return;
+        }
+        if (input.type === 'keyDown' && Date.now() - openedAtMs > 500) {
           this.dismiss();
         }
       });
 
-      win.once('ready-to-show', () => {
-        if (win.isDestroyed()) return;
-        if (process.platform !== 'linux') {
+      let revealed = false;
+      const revealScreensaver = () => {
+        if (revealed || win.isDestroyed()) return;
+        revealed = true;
+        if (!isLinux) {
           win.setBounds(spec.bounds);
         }
         if (process.platform === 'win32') {
           removeTopLevelWindowBorder(win.getNativeWindowHandle(), spec.physicalBounds);
         }
         win.show();
+        if (isLinux) {
+          win.setFullScreen(true);
+        }
         win.focus();
         if (process.platform === 'win32') {
           removeTopLevelWindowBorder(win.getNativeWindowHandle(), spec.physicalBounds);
         }
         win.webContents.send('surface:update', payload);
-      });
+      };
+
+      win.once('ready-to-show', revealScreensaver);
+      win.webContents.once('did-finish-load', revealScreensaver);
 
       win.on('closed', () => {
         this.windows.delete(spec.surfaceId);

@@ -193,7 +193,16 @@ export interface SystemCapabilitiesDto {
   desktopEngineMode:
     | 'win32-progman-24h2'
     | 'win32-workerw'
+    | 'linux-gnome-extension'
     | 'linux-x11-desktop'
     | 'linux-wayland-fallback'
     | 'fallback';
+  gnomeExtensionStatus?: {
+    supported: boolean;
+    installed: boolean;
+    enabled: boolean;
+    active: boolean;
+    needsRelogin: boolean;
+    state: string;
+  };
 }

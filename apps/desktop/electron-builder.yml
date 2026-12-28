@@ -16,6 +16,8 @@ extraResources:
       - icon.png
       - icon.ico
       - tray.png
+  - from: build/gnome-extension
+    to: gnome-extension
 asar: true
 asarUnpack:
   - "**/*.node"
@@ -52,6 +54,12 @@ nsis:
   createStartMenuShortcut: true
 linux:
   executableName: aurawall
+  executableArgs:
+    - "--disable-gpu"
+    - "--disable-gpu-compositing"
+    - "--disable-gpu-sandbox"
+    - "--disable-features=Vulkan"
+    - "--ozone-platform-hint=auto"
   syncDesktopName: true
   artifactName: "aurawall_${version}_${arch}.${ext}"
   icon: build/icons

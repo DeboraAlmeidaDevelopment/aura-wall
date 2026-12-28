@@ -10,7 +10,11 @@ import {
 import type { SurfaceInitPayload, WallpaperStateSnapshot } from '../shared/ipc.js';
 import type { BoomerangService } from './boomerangService.js';
 import { buildLocalMediaUrl } from './mediaProtocol.js';
-import { getLinuxDesktopEngineMode, isLinuxFullscreenActive } from './linuxDesktop.js';
+import {
+  detectLinuxDesktopEngineMode,
+  getGnomeExtensionStatus,
+  isLinuxFullscreenActive,
+} from './linuxDesktop.js';
 import type { AppStore } from './store.js';
 import {
   attachWindowToDesktop,
@@ -237,11 +241,24 @@ export class WallpaperManager {
       return snap;
     }
 
-    const linuxMode = getLinuxDesktopEngineMode();
-    if (process.platform === 'linux' && linuxMode !== 'linux-x11-desktop') {
+    const linuxMode = process.platform === 'linux' ? await detectLinuxDesktopEngineMode() : 'fallback';
+    if (
+      process.platform === 'linux' &&
+      linuxMode !== 'linux-x11-desktop' &&
+      linuxMode !== 'linux-gnome-extension'
+    ) {
+      const gnomeStatus = await getGnomeExtensionStatus();
       this.destroyAllSurfaces();
-      this.desktopWarning =
-        'Sessão Wayland detectada no Ubuntu/Linux: o GNOME Wayland bloqueia janelas de papel de parede atrás dos ícones. Para usar o Live Wallpaper no desktop sem travar a tela, selecione "Ubuntu on Xorg" na engrenagem da tela de login. Estúdio, Comunidade, Boomerang e Proteção de Tela continuam funcionando normalmente.';
+      if (gnomeStatus.supported && gnomeStatus.needsRelogin) {
+        this.desktopWarning =
+          'Extensão GNOME do AuraWall instalada e habilitada! No Ubuntu Wayland (GNOME), encerre a sessão (Logout) e entre novamente 1 vez para ativar o Live Wallpaper atrás dos ícones. A Proteção de Tela e o Estúdio já funcionam agora.';
+      } else if (gnomeStatus.supported) {
+        this.desktopWarning =
+          'Clique em "Instalar / Verificar Extensão GNOME" abaixo para habilitar o Live Wallpaper no Ubuntu GNOME Wayland (requer 1 logout/login após instalar).';
+      } else {
+        this.desktopWarning =
+          'Sessão Wayland detectada no Linux: o compositor atual bloqueia janelas de papel de parede atrás dos ícones. Estúdio, Comunidade, Boomerang e Proteção de Tela continuam funcionando normalmente.';
+      }
       this.store.updateSettings({ wallpaperEnabled: false });
       const snap = this.getStateSnapshot();
       this.onStateChangedCallback?.(snap);
@@ -371,7 +388,14 @@ export class WallpaperManager {
     this.currentLayoutKey = nextLayoutKey;
 
     for (const spec of resolvedSpecs) {
+      const isGnomeBridge =
+        process.platform === 'linux' && linuxMode === 'linux-gnome-extension';
+      const surfaceTitle = isGnomeBridge
+        ? `__AURAWALL_WP__:${spec.surfaceId}:${Math.round(spec.dipBounds.x)},${Math.round(spec.dipBounds.y)},${Math.round(spec.dipBounds.width)},${Math.round(spec.dipBounds.height)}`
+        : 'AuraWall Surface';
+
       const win = new BrowserWindow({
+        title: surfaceTitle,
         x: spec.dipBounds.x,
         y: spec.dipBounds.y,
         width: spec.dipBounds.width,
@@ -387,7 +411,7 @@ export class WallpaperManager {
         transparent: false,
         skipTaskbar: true,
         focusable: false,
-        resizable: false,
+        resizable: isGnomeBridge,
         movable: false,
         minimizable: false,
         maximizable: false,
@@ -401,6 +425,10 @@ export class WallpaperManager {
           nodeIntegration: false,
           backgroundThrottling: false,
         },
+      });
+
+      win.on('page-title-updated', (e) => {
+        e.preventDefault();
       });
 
       win.setIgnoreMouseEvents(true);
@@ -450,6 +478,10 @@ export class WallpaperManager {
       const revealSurface = () => {
         if (revealed || win.isDestroyed()) return;
         revealed = true;
+
+        if (isGnomeBridge) {
+          win.setTitle(surfaceTitle);
+        }
 
         // Desperta o compositor GPU/Chromium sem focar nem trazer para frente
         win.showInactive();

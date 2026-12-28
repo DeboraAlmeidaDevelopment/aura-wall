@@ -27,6 +27,7 @@ const bridge: DesktopBridge = {
   setStartWithWindows: (enabled) => ipcRenderer.invoke('startup:set', enabled),
   openWindowsStartupSettings: () => ipcRenderer.invoke('startup:openWindowsSettings'),
   getSystemCapabilities: () => ipcRenderer.invoke('system:capabilities'),
+  setupGnomeExtension: () => ipcRenderer.invoke('linux:setupGnomeExtension'),
   openExternalUrl: (url) => ipcRenderer.invoke('system:openExternal', url),
   toMediaUrl: (filePath) => ipcRenderer.sendSync('media:resolveUrlSync', filePath) as string,
   onSurfaceConfigUpdated: (cb) => {

@@ -96,6 +96,33 @@ export const WallpaperTab: React.FC<WallpaperTabProps> = ({
     boomerangError?: string;
   } | null>(null);
   const [preparingBoomerang, setPreparingBoomerang] = useState(false);
+  const [gnomeSetupBusy, setGnomeSetupBusy] = useState(false);
+  const [gnomeSetupMessage, setGnomeSetupMessage] = useState<string | null>(null);
+
+  const handleSetupGnomeExtension = async () => {
+    setGnomeSetupBusy(true);
+    setGnomeSetupMessage(null);
+    try {
+      const status = await window.auraWall.setupGnomeExtension();
+      if (status.active) {
+        setGnomeSetupMessage('Extensão GNOME ativa! Você já pode ativar o Live Wallpaper no desktop.');
+      } else if (status.needsRelogin) {
+        setGnomeSetupMessage(
+          'Extensão instalada e habilitada. Encerre a sessão (Logout) e entre novamente 1 vez para ativá-la no GNOME.'
+        );
+      } else if (!status.supported) {
+        setGnomeSetupMessage('Este ambiente não foi detectado como GNOME.');
+      } else {
+        setGnomeSetupMessage(`Status da extensão GNOME: ${status.state}.`);
+      }
+    } catch (err) {
+      setGnomeSetupMessage(
+        err instanceof Error ? `Falha ao configurar extensão: ${err.message}` : 'Falha ao configurar extensão GNOME.'
+      );
+    } finally {
+      setGnomeSetupBusy(false);
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -194,8 +221,23 @@ export const WallpaperTab: React.FC<WallpaperTabProps> = ({
 
         {/* Live Preview */}
         {state.desktopWarning && (
-          <div className="rounded-xl border border-amber-500/40 bg-amber-950/40 px-3.5 py-2.5 text-xs leading-relaxed text-amber-200">
-            {state.desktopWarning}
+          <div className="space-y-2 rounded-xl border border-amber-500/40 bg-amber-950/40 px-3.5 py-2.5 text-xs leading-relaxed text-amber-200">
+            <p>{state.desktopWarning}</p>
+            {/gnome|wayland/i.test(state.desktopWarning) && (
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={gnomeSetupBusy}
+                  onClick={() => void handleSetupGnomeExtension()}
+                  className="rounded-lg border border-amber-400/50 bg-amber-500/20 px-3 py-1.5 text-[11px] font-semibold text-amber-100 hover:bg-amber-500/30 disabled:opacity-50"
+                >
+                  {gnomeSetupBusy ? 'Verificando...' : 'Verificar / Instalar Extensão GNOME'}
+                </button>
+                {gnomeSetupMessage && (
+                  <span className="text-[11px] text-amber-100/90">{gnomeSetupMessage}</span>
+                )}
+              </div>
+            )}
           </div>
         )}
         <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-slate-800 bg-black shadow-xl">

@@ -59,6 +59,14 @@ export interface DesktopBridge {
   setStartWithWindows(enabled: boolean): Promise<StartupStatusDto>;
   openWindowsStartupSettings(): Promise<void>;
   getSystemCapabilities(): Promise<SystemCapabilitiesDto>;
+  setupGnomeExtension(): Promise<{
+    supported: boolean;
+    installed: boolean;
+    enabled: boolean;
+    active: boolean;
+    needsRelogin: boolean;
+    state: string;
+  }>;
   openExternalUrl(url: string): Promise<void>;
   toMediaUrl(filePath: string): string;
   onSurfaceConfigUpdated(cb: (payload: SurfaceInitPayload) => void): () => void;

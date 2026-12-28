@@ -22,17 +22,19 @@ function formatDesktopExecArg(value: string): string {
 }
 
 function buildLinuxAutostartExecLine(): string {
+  const safeFlags =
+    '--disable-gpu --disable-gpu-compositing --disable-gpu-sandbox --disable-features=Vulkan --ozone-platform-hint=auto';
   if (isPackagedSnap()) {
     const snapCommand = process.env.SNAP_INSTANCE_NAME || process.env.SNAP_NAME || 'aurawall';
-    return `${snapCommand} --minimized`;
+    return `${snapCommand} ${safeFlags} --minimized`;
   }
   if (process.env.APPIMAGE) {
-    return `${formatDesktopExecArg(process.env.APPIMAGE)} --minimized`;
+    return `${formatDesktopExecArg(process.env.APPIMAGE)} ${safeFlags} --minimized`;
   }
   if (app.isPackaged) {
-    return `${formatDesktopExecArg(process.execPath)} --minimized`;
+    return `${formatDesktopExecArg(process.execPath)} ${safeFlags} --minimized`;
   }
-  return `${formatDesktopExecArg(process.execPath)} ${formatDesktopExecArg(path.resolve(app.getAppPath()))} --minimized`;
+  return `${formatDesktopExecArg(process.execPath)} ${formatDesktopExecArg(path.resolve(app.getAppPath()))} ${safeFlags} --minimized`;
 }
 
 function buildLinuxDesktopEntryContent(): string {

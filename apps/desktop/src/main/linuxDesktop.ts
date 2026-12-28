@@ -1,11 +1,29 @@
 import { execFile } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { promisify } from 'node:util';
 import { powerMonitor } from 'electron';
 
 const execFileAsync = promisify(execFile);
 
+export const GNOME_EXTENSION_UUID = 'aurawall@aura-wall.com.br';
+
 export type LinuxSessionType = 'x11' | 'wayland' | 'unknown';
-export type LinuxDesktopEngineMode = 'linux-x11-desktop' | 'linux-wayland-fallback' | 'fallback';
+export type LinuxDesktopEngineMode =
+  | 'linux-gnome-extension'
+  | 'linux-x11-desktop'
+  | 'linux-wayland-fallback'
+  | 'fallback';
+
+export interface GnomeExtensionStatus {
+  supported: boolean;
+  installed: boolean;
+  enabled: boolean;
+  active: boolean;
+  needsRelogin: boolean;
+  state: string;
+}
 
 let cachedLinuxFullscreen = false;
 let lastFullscreenCheckAtMs = 0;
@@ -27,6 +45,166 @@ export function getLinuxSessionType(): LinuxSessionType {
   return 'unknown';
 }
 
+export function isGnomeDesktop(): boolean {
+  if (process.platform !== 'linux') {
+    return false;
+  }
+  const desktop = (
+    process.env.XDG_CURRENT_DESKTOP ||
+    process.env.DESKTOP_SESSION ||
+    ''
+  ).toLowerCase();
+  return desktop.includes('gnome');
+}
+
+export function getGnomeExtensionDir(): string {
+  const dataHome =
+    process.env.XDG_DATA_HOME?.trim() || path.join(os.homedir(), '.local', 'share');
+  return path.join(dataHome, 'gnome-shell', 'extensions', GNOME_EXTENSION_UUID);
+}
+
+function parseGsettingsStringArray(raw: string): string[] {
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed === '@as []') return [];
+  const matches = trimmed.match(/'([^']*)'/g) || [];
+  return matches.map((m) => m.slice(1, -1));
+}
+
+function formatGsettingsStringArray(items: string[]): string {
+  if (items.length === 0) return '[]';
+  const unique = Array.from(new Set(items));
+  return `[${unique.map((v) => `'${v.replace(/'/g, '')}'`).join(', ')}]`;
+}
+
+async function isEnabledInGsettings(): Promise<boolean> {
+  try {
+    const { stdout } = await execFileAsync(
+      'gsettings',
+      ['get', 'org.gnome.shell', 'enabled-extensions'],
+      { timeout: 2000 }
+    );
+    return parseGsettingsStringArray(stdout).includes(GNOME_EXTENSION_UUID);
+  } catch {
+    return false;
+  }
+}
+
+export async function getGnomeExtensionStatus(): Promise<GnomeExtensionStatus> {
+  if (process.platform !== 'linux' || !isGnomeDesktop()) {
+    return {
+      supported: false,
+      installed: false,
+      enabled: false,
+      active: false,
+      needsRelogin: false,
+      state: 'unsupported',
+    };
+  }
+
+  const extDir = getGnomeExtensionDir();
+  const installed =
+    fs.existsSync(path.join(extDir, 'extension.js')) &&
+    fs.existsSync(path.join(extDir, 'metadata.json'));
+
+  let state = installed ? 'INSTALLED' : 'MISSING';
+  let active = false;
+  let enabled = false;
+
+  if (installed) {
+    try {
+      const { stdout } = await execFileAsync(
+        'gnome-extensions',
+        ['info', GNOME_EXTENSION_UUID],
+        { timeout: 2000 }
+      );
+      const match = /^\s*State:\s*([A-Z_]+)/im.exec(stdout);
+      if (match?.[1]) {
+        state = match[1].toUpperCase();
+        if (state === 'ACTIVE' || state === 'ENABLED') {
+          active = true;
+          enabled = true;
+        } else if (state === 'INITIALIZED') {
+          enabled = true;
+          active = false;
+        }
+      }
+    } catch {
+      // GNOME Shell may not have indexed the extension yet until next login
+      state = 'PENDING_RELOGIN';
+    }
+
+    if (!enabled) {
+      enabled = await isEnabledInGsettings();
+    }
+  }
+
+  const needsRelogin = installed && enabled && !active;
+
+  return {
+    supported: true,
+    installed,
+    enabled,
+    active,
+    needsRelogin,
+    state,
+  };
+}
+
+export async function installAndEnableGnomeExtension(
+  sourceDir: string
+): Promise<GnomeExtensionStatus> {
+  if (process.platform !== 'linux' || !isGnomeDesktop()) {
+    return getGnomeExtensionStatus();
+  }
+
+  const srcMeta = path.join(sourceDir, 'metadata.json');
+  const srcExt = path.join(sourceDir, 'extension.js');
+  if (!fs.existsSync(srcMeta) || !fs.existsSync(srcExt)) {
+    return {
+      supported: true,
+      installed: false,
+      enabled: false,
+      active: false,
+      needsRelogin: false,
+      state: 'SOURCE_MISSING',
+    };
+  }
+
+  const destDir = getGnomeExtensionDir();
+  fs.mkdirSync(destDir, { recursive: true });
+  fs.copyFileSync(srcMeta, path.join(destDir, 'metadata.json'));
+  fs.copyFileSync(srcExt, path.join(destDir, 'extension.js'));
+
+  try {
+    await execFileAsync('gnome-extensions', ['enable', GNOME_EXTENSION_UUID], {
+      timeout: 2000,
+    });
+  } catch {
+    // Expected on Wayland before GNOME Shell re-scans extensions on next login
+  }
+
+  try {
+    const { stdout } = await execFileAsync(
+      'gsettings',
+      ['get', 'org.gnome.shell', 'enabled-extensions'],
+      { timeout: 2000 }
+    );
+    const current = parseGsettingsStringArray(stdout);
+    if (!current.includes(GNOME_EXTENSION_UUID)) {
+      current.push(GNOME_EXTENSION_UUID);
+      await execFileAsync(
+        'gsettings',
+        ['set', 'org.gnome.shell', 'enabled-extensions', formatGsettingsStringArray(current)],
+        { timeout: 2000 }
+      );
+    }
+  } catch {
+    // Best-effort; gsettings may be restricted in sandboxed environments
+  }
+
+  return getGnomeExtensionStatus();
+}
+
 export function getLinuxDesktopEngineMode(): LinuxDesktopEngineMode {
   if (process.platform !== 'linux') {
     return 'fallback';
@@ -35,6 +213,21 @@ export function getLinuxDesktopEngineMode(): LinuxDesktopEngineMode {
   if (session === 'x11') return 'linux-x11-desktop';
   if (session === 'wayland') return 'linux-wayland-fallback';
   return 'fallback';
+}
+
+export async function detectLinuxDesktopEngineMode(): Promise<LinuxDesktopEngineMode> {
+  if (process.platform !== 'linux') {
+    return 'fallback';
+  }
+  if (isGnomeDesktop()) {
+    const status = await getGnomeExtensionStatus();
+    if (status.active) {
+      return 'linux-gnome-extension';
+    }
+    const session = getLinuxSessionType();
+    return session === 'x11' ? 'linux-x11-desktop' : 'linux-wayland-fallback';
+  }
+  return getLinuxDesktopEngineMode();
 }
 
 export function getLinuxIdleTimeMs(): number {

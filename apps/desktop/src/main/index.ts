@@ -15,8 +15,12 @@ import {
   registerMediaSchemePrivileges,
 } from './mediaProtocol.js';
 import {
-  getLinuxDesktopEngineMode,
+  detectLinuxDesktopEngineMode,
+  getGnomeExtensionStatus,
   getLinuxSessionType,
+  GNOME_EXTENSION_UUID,
+  installAndEnableGnomeExtension,
+  isGnomeDesktop,
   isPackagedSnap,
 } from './linuxDesktop.js';
 import { ScreensaverManager } from './screensaverManager.js';
@@ -33,8 +37,17 @@ import { getDetectedDesktopEngineMode } from './win32Desktop.js';
 
 registerMediaSchemePrivileges();
 
-if (process.platform === 'linux') {
-  // Evita congelamento do compositor Vulkan no Electron 45 em drivers Linux/Ubuntu
+const linuxGpuDisabled =
+  process.platform === 'linux' &&
+  !process.argv.includes('--enable-gpu') &&
+  process.env.AURAWALL_LINUX_GPU !== '1';
+
+if (linuxGpuDisabled) {
+  // Evita congelamento/crash do driver GPU (ex.: amdgpu Barcelo / Wayland GNOME 50) no Electron 45
+  app.disableHardwareAcceleration();
+  app.commandLine.appendSwitch('disable-gpu');
+  app.commandLine.appendSwitch('disable-gpu-compositing');
+  app.commandLine.appendSwitch('disable-gpu-sandbox');
   app.commandLine.appendSwitch('disable-features', 'Vulkan');
 }
 
@@ -124,6 +137,12 @@ function resolveAssetPath(fileName: string): string {
   const devPath = path.resolve(__dirname, '../build', fileName);
   if (fs.existsSync(devPath)) return devPath;
   return path.join(process.resourcesPath, fileName);
+}
+
+function resolveGnomeExtensionSourceDir(): string {
+  const devPath = path.resolve(__dirname, '../build/gnome-extension', GNOME_EXTENSION_UUID);
+  if (fs.existsSync(devPath)) return devPath;
+  return path.join(process.resourcesPath, 'gnome-extension', GNOME_EXTENSION_UUID);
 }
 
 function createOrShowMainWindow(): void {
@@ -411,11 +430,13 @@ function registerIpcHandlers(): void {
   ipcMain.handle('system:capabilities', async () => {
     const ff = await boomerang.checkFfmpeg();
     const linuxSessionType = process.platform === 'linux' ? getLinuxSessionType() : undefined;
+    const gnomeExtensionStatus =
+      process.platform === 'linux' ? await getGnomeExtensionStatus() : undefined;
     const desktopEngineMode =
       process.platform === 'win32'
         ? getDetectedDesktopEngineMode()
         : process.platform === 'linux'
-          ? getLinuxDesktopEngineMode()
+          ? await detectLinuxDesktopEngineMode()
           : 'fallback';
     return {
       platform: process.platform,
@@ -425,7 +446,14 @@ function registerIpcHandlers(): void {
       isPackagedSnap: isPackagedSnap(),
       linuxSessionType,
       desktopEngineMode,
+      gnomeExtensionStatus,
     };
+  });
+
+  ipcMain.handle('linux:setupGnomeExtension', async () => {
+    const status = await installAndEnableGnomeExtension(resolveGnomeExtensionSourceDir());
+    appendLog('gnome-extension', `setup result: ${JSON.stringify(status)}`);
+    return status;
   });
 
   ipcMain.handle('system:openExternal', async (_event, url: string) => {
@@ -469,9 +497,33 @@ process.on('SIGINT', handleShutdownSignal);
 app
   .whenReady()
   .then(async () => {
+    appendLog(
+      'startup',
+      `platform=${process.platform} arch=${process.arch} electron=${process.versions.electron} session=${process.env.XDG_SESSION_TYPE || ''} desktop=${process.env.XDG_CURRENT_DESKTOP || ''} display=${process.env.DISPLAY || ''} wayland=${process.env.WAYLAND_DISPLAY || ''} linuxGpuDisabled=${linuxGpuDisabled}`
+    );
+
     store = new AppStore(app.getPath('userData'));
     syncStartupRegistration(store.getSettings().startWithWindows);
     boomerang = new BoomerangService(store.cacheDir);
+
+    if (process.platform === 'linux' && isGnomeDesktop()) {
+      try {
+        const currentGnomeStatus = await getGnomeExtensionStatus();
+        if (!currentGnomeStatus.installed) {
+          const installedStatus = await installAndEnableGnomeExtension(
+            resolveGnomeExtensionSourceDir()
+          );
+          appendLog('gnome-extension', `auto-install: ${JSON.stringify(installedStatus)}`);
+        } else {
+          appendLog('gnome-extension', `status: ${JSON.stringify(currentGnomeStatus)}`);
+        }
+      } catch (err) {
+        appendLog(
+          'gnome-extension',
+          `auto-install failed: ${err instanceof Error ? err.stack || err.message : String(err)}`
+        );
+      }
+    }
 
     registerMediaProtocolHandler(
       () => [store.libraryDir, store.cacheDir],
@@ -513,18 +565,28 @@ app
     screensaverManager.startMonitoring();
     setupTray();
 
-    if (store.getSettings().wallpaperEnabled) {
-      await wallpaperManager.apply();
-    }
-
     const startedMinimized = process.argv.includes('--minimized');
     const startScreensaverOnly =
       process.argv.includes('--screensaver') || process.argv.includes('/s');
 
     if (startScreensaverOnly) {
       await screensaverManager.activate();
-    } else if (!startedMinimized) {
-      createOrShowMainWindow();
+    } else {
+      // Abre a janela do Estúdio ANTES de aplicar o papel de parede para garantir abertura imediata
+      if (!startedMinimized) {
+        createOrShowMainWindow();
+      }
+      if (store.getSettings().wallpaperEnabled) {
+        try {
+          await wallpaperManager.apply();
+        } catch (err) {
+          appendLog(
+            'wallpaper-apply-startup',
+            err instanceof Error ? err.stack || err.message : String(err)
+          );
+          console.error('[AuraWall] Falha ao aplicar papel de parede na inicialização:', err);
+        }
+      }
     }
   })
   .catch((err) => {
