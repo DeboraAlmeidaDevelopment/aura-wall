@@ -69,9 +69,25 @@ describe('AuraWall Community API', () => {
     expect(rootHtml).toContain('aurawall_1.0.1_amd64.deb');
     expect(rootHtml).toContain('AuraWall-1.0.1-x86_64.AppImage');
     expect(rootHtml).toContain('aurawall_1.0.1_amd64.snap');
+    expect(rootHtml).toContain('og:image');
+    expect(rootHtml).toContain('twitter:card');
+    expect(rootHtml).toContain('application/ld+json');
+    expect(rootHtml).toContain('/brand/og-image.jpg');
+    expect(rootHtml).toContain('/brand/logo-192.png');
+    expect(rootHtml).toContain('/favicon.ico');
     expect(rootHtml).toContain('pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1234567890123456');
     expect(rootHtml).toContain('/galeria');
     expect(rootHtml).toContain('/privacidade');
+
+    for (const assetPath of [
+      '/favicon.ico',
+      '/brand/og-image.jpg',
+      '/brand/logo-512.png',
+      '/site.webmanifest',
+    ]) {
+      const assetRes = await fetch(`${baseUrl}${assetPath}`);
+      expect(assetRes.status).toBe(200);
+    }
 
     const rootRes = await fetch(`${baseUrl}/`, {
       headers: { Accept: 'application/json' },

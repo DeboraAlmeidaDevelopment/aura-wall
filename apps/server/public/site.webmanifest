@@ -1,0 +1,24 @@
+{
+  "name": "AuraWall — Live Wallpapers Animados",
+  "short_name": "AuraWall",
+  "description": "Papéis de parede animados em vídeo/GIF, proteção de tela Boomerang HD e catálogo online para Windows e Ubuntu/Linux.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090b10",
+  "theme_color": "#090b10",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "/brand/logo-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/brand/logo-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

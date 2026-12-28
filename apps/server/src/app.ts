@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import cors from 'cors';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import helmet from 'helmet';
@@ -188,6 +189,25 @@ export function createApp(options: CreateAppOptions) {
   );
   app.use(cors({ origin: options.corsOrigin || '*' }));
   app.use(express.json({ limit: '1mb' }));
+
+  const currentDir = path.dirname(fileURLToPath(import.meta.url));
+  const publicDirCandidates = [
+    path.resolve(currentDir, '../public'),
+    path.resolve(currentDir, './public'),
+    path.resolve(process.cwd(), 'public'),
+    path.resolve(process.cwd(), 'apps/server/public'),
+  ];
+  const publicDir = publicDirCandidates.find((dir) => fs.existsSync(dir));
+  if (publicDir) {
+    app.use(
+      express.static(publicDir, {
+        maxAge: '7d',
+        setHeaders: (res) => {
+          res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+        },
+      })
+    );
+  }
 
   const uploadMiddleware = multer({
     dest: storage.tempDir,

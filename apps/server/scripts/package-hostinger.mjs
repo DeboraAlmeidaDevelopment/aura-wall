@@ -89,4 +89,9 @@ const envExample = [
 
 fs.writeFileSync(path.join(outDir, '.env.example'), envExample, 'utf8');
 
+const publicSrcDir = path.join(serverRoot, 'public');
+if (fs.existsSync(publicSrcDir)) {
+  fs.cpSync(publicSrcDir, path.join(outDir, 'public'), { recursive: true });
+}
+
 console.log(`[package-hostinger] Pacote standalone gerado em: ${outDir}`);

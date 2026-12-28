@@ -5,7 +5,6 @@ import {
   Menu,
   Monitor,
   Settings,
-  Sparkles,
   Tv,
 } from 'lucide-react';
 import type {
@@ -24,6 +23,7 @@ import { ScreensaverTab } from './pages/ScreensaverTab.js';
 import { SettingsTab } from './pages/SettingsTab.js';
 import { SurfaceView } from './pages/SurfaceView.js';
 import { WallpaperTab } from './pages/WallpaperTab.js';
+import logoImg from './assets/logo.png';
 
 type TabKey = 'library' | 'wallpaper' | 'screensaver' | 'community' | 'settings';
 
@@ -159,9 +159,11 @@ const StudioApp: React.FC = () => {
           >
             {!sidebarCollapsed && (
               <div className="flex min-w-0 items-center gap-2.5">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-accent-500 to-indigo-600 text-white shadow-lg shadow-accent-600/25">
-                  <Sparkles className="h-5 w-5" />
-                </div>
+                <img
+                  src={logoImg}
+                  alt="AuraWall"
+                  className="h-9 w-9 shrink-0 rounded-xl object-cover shadow-lg shadow-accent-600/25"
+                />
                 <div className="min-w-0">
                   <div className="truncate text-sm font-bold tracking-tight text-white">
                     AuraWall

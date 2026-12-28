@@ -142,6 +142,26 @@ fs.mkdirSync(buildDir, { recursive: true });
 fs.mkdirSync(appxDir, { recursive: true });
 fs.mkdirSync(linuxIconsDir, { recursive: true });
 
+const iconPngPath = path.join(buildDir, 'icon.png');
+const linux512Path = path.join(linuxIconsDir, '512x512.png');
+
+if (fs.existsSync(iconPngPath) && fs.existsSync(linux512Path)) {
+  if (!fs.existsSync(path.join(buildDir, 'icon.ico'))) {
+    const png256 = fs.existsSync(path.join(linuxIconsDir, '256x256.png'))
+      ? fs.readFileSync(path.join(linuxIconsDir, '256x256.png'))
+      : fs.readFileSync(iconPngPath);
+    fs.writeFileSync(path.join(buildDir, 'icon.ico'), buildIcoFromPng(png256, 256));
+  }
+  if (!fs.existsSync(path.join(buildDir, 'tray.png'))) {
+    const traySrc = fs.existsSync(path.join(linuxIconsDir, '32x32.png'))
+      ? path.join(linuxIconsDir, '32x32.png')
+      : iconPngPath;
+    fs.copyFileSync(traySrc, path.join(buildDir, 'tray.png'));
+  }
+  console.log('[generate-assets] Assets personalizados detectados em build/ — preservados.');
+  process.exit(0);
+}
+
 const png512 = encodePng(512, 512, auraPixel);
 const png256 = encodePng(256, 256, auraPixel);
 const png128 = encodePng(128, 128, auraPixel);

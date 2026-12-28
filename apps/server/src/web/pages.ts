@@ -94,8 +94,61 @@ function renderLayout(opts: {
   canonicalPath: string;
   config: WebRenderConfig;
   bodyHtml: string;
+  ogImageUrl?: string;
+  ogImageAlt?: string;
+  ogType?: string;
 }): string {
-  const canonicalUrl = `${configBaseUrl(opts.config.baseUrl)}${opts.canonicalPath}`;
+  const baseUrl = configBaseUrl(opts.config.baseUrl);
+  const canonicalUrl = `${baseUrl}${opts.canonicalPath}`;
+  const defaultOgImage = `${baseUrl}/brand/og-image.jpg`;
+  const rawOgImage = opts.ogImageUrl?.trim();
+  const resolvedOgImage =
+    rawOgImage && /^https?:\/\//i.test(rawOgImage)
+      ? rawOgImage
+      : rawOgImage && rawOgImage.startsWith('/')
+        ? `${baseUrl}${rawOgImage}`
+        : defaultOgImage;
+  const isDefaultOgImage = resolvedOgImage === defaultOgImage;
+  const ogImageAlt = opts.ogImageAlt || 'AuraWall — Live Wallpapers Animados e Proteção de Tela';
+  const ogType = opts.ogType || 'website';
+  const ogImageType = /\.png(\?|$)/i.test(resolvedOgImage)
+    ? 'image/png'
+    : /\.webp(\?|$)/i.test(resolvedOgImage)
+      ? 'image/webp'
+      : 'image/jpeg';
+
+  const structuredData = JSON.stringify({
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Organization',
+        name: 'AuraWall',
+        url: baseUrl,
+        logo: `${baseUrl}/brand/logo-512.png`,
+      },
+      {
+        '@type': 'WebSite',
+        name: 'AuraWall',
+        url: baseUrl,
+      },
+      {
+        '@type': 'SoftwareApplication',
+        name: 'AuraWall',
+        operatingSystem: 'Windows 10, Windows 11, Ubuntu Linux',
+        applicationCategory: 'DesktopEnhancementApplication',
+        url: baseUrl,
+        image: defaultOgImage,
+        description:
+          'Aplicativo desktop de papéis de parede animados em vídeo/GIF, proteção de tela com modo Boomerang HD e catálogo da comunidade.',
+        offers: {
+          '@type': 'Offer',
+          price: '0',
+          priceCurrency: 'BRL',
+        },
+      },
+    ],
+  }).replace(/</g, '\\u003c');
+
   const adsenseHead = opts.config.adsenseClientId
     ? `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(
         opts.config.adsenseClientId
@@ -107,13 +160,36 @@ function renderLayout(opts: {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#090b10" />
   <title>${escapeHtml(opts.title)}</title>
   <meta name="description" content="${escapeHtml(opts.description)}" />
+  <link rel="canonical" href="${escapeHtml(canonicalUrl)}" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/brand/favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="48x48" href="/brand/favicon-48.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/brand/logo-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/brand/apple-touch-icon.png" />
+  <link rel="manifest" href="/site.webmanifest" />
+  <meta property="og:site_name" content="AuraWall" />
+  <meta property="og:locale" content="pt_BR" />
+  <meta property="og:type" content="${escapeHtml(ogType)}" />
   <meta property="og:title" content="${escapeHtml(opts.title)}" />
   <meta property="og:description" content="${escapeHtml(opts.description)}" />
-  <meta property="og:type" content="website" />
   <meta property="og:url" content="${escapeHtml(canonicalUrl)}" />
-  <link rel="canonical" href="${escapeHtml(canonicalUrl)}" />
+  <meta property="og:image" content="${escapeHtml(resolvedOgImage)}" />
+  <meta property="og:image:secure_url" content="${escapeHtml(resolvedOgImage)}" />
+  <meta property="og:image:type" content="${escapeHtml(ogImageType)}" />
+  ${
+    isDefaultOgImage
+      ? '<meta property="og:image:width" content="1200" />\n  <meta property="og:image:height" content="630" />'
+      : ''
+  }
+  <meta property="og:image:alt" content="${escapeHtml(ogImageAlt)}" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="${escapeHtml(opts.title)}" />
+  <meta name="twitter:description" content="${escapeHtml(opts.description)}" />
+  <meta name="twitter:image" content="${escapeHtml(resolvedOgImage)}" />
+  <script type="application/ld+json">${structuredData}</script>
   ${adsenseHead}
   <style>
     :root {
@@ -136,7 +212,7 @@ function renderLayout(opts: {
     .site-header { position: sticky; top: 0; z-index: 20; border-bottom: 1px solid var(--border); background: rgba(9, 11, 16, 0.9); backdrop-filter: blur(10px); }
     .nav-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; flex-wrap: wrap; padding: 10px 0; }
     .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.05rem; letter-spacing: -0.02em; }
-    .brand-badge { display: inline-flex; width: 34px; height: 34px; border-radius: 10px; align-items: center; justify-content: center; background: linear-gradient(135deg, #6366f1, #06b6d4); color: #fff; font-weight: 900; }
+    .brand-logo { width: 34px; height: 34px; border-radius: 10px; display: block; object-fit: cover; flex-shrink: 0; }
     .nav-links { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; font-size: 0.9rem; color: var(--muted); }
     .nav-links a:hover { color: #fff; }
     .nav-cta { background: var(--accent); color: #fff !important; padding: 8px 14px; border-radius: 10px; font-weight: 600; font-size: 0.85rem; }
@@ -209,7 +285,7 @@ function renderLayout(opts: {
   <header class="site-header">
     <div class="container nav-bar">
       <a class="brand" href="/">
-        <span class="brand-badge">A</span>
+        <img class="brand-logo" src="/brand/logo-192.png" alt="AuraWall" width="34" height="34" />
         <span>AuraWall</span>
       </a>
       <nav class="nav-links" aria-label="Navegação principal">
@@ -623,6 +699,8 @@ export function renderWallpaperDetailPage(params: {
     canonicalPath: `/wallpaper/${encodeURIComponent(item.id)}`,
     config,
     bodyHtml,
+    ogImageUrl: item.thumbnailUrl || undefined,
+    ogImageAlt: item.name,
   });
 }
 
