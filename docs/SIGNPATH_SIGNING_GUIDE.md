@@ -13,7 +13,7 @@ Este repositório já está preparado para solicitar a assinatura digital **grat
 
 ## 2. Dados prontos para colar no formulário da SignPath Foundation
 
-Acesse: **https://signpath.org/open-source** e clique em **Apply**.
+Acesse: **https://signpath.org/apply** e preencha o formulário de inscrição Open Source *(termos em https://signpath.org/terms)*.
 
 | Campo | Valor para colar |
 | --- | --- |
