@@ -77,6 +77,10 @@ describe('AuraWall Community API', () => {
     expect(rootHtml).toContain('/favicon.ico');
     expect(rootHtml).toContain('aria-label="Buscar wallpapers"');
     expect(rootHtml).toContain('<h2>Vídeos e GIFs no Plano de Fundo</h2>');
+    expect(rootHtml).toContain('class="nav-toggle"');
+    expect(rootHtml).toContain('aria-controls="site-nav"');
+    expect(rootHtml).toContain('aria-expanded="false"');
+    expect(rootHtml).toContain('aria-label="Links do rodapé"');
     expect(rootHtml).toContain('pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1234567890123456');
     expect(rootHtml).toContain('/galeria');
     expect(rootHtml).toContain('/privacidade');

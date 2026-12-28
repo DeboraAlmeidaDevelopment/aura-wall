@@ -217,6 +217,9 @@ function renderLayout(opts: {
     .nav-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; flex-wrap: wrap; padding: 10px 0; }
     .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.05rem; letter-spacing: -0.02em; }
     .brand-logo { width: 34px; height: 34px; border-radius: 10px; display: block; object-fit: cover; flex-shrink: 0; }
+    .nav-mobile-actions { display: none; align-items: center; gap: 8px; }
+    .nav-toggle { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-alt); color: var(--text); cursor: pointer; padding: 0; }
+    .nav-toggle:hover { border-color: var(--accent); }
     .nav-links { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; font-size: 0.9rem; color: var(--muted); }
     .nav-links a { padding: 6px 4px; display: inline-block; }
     .nav-links a:hover { color: #fff; }
@@ -281,10 +284,35 @@ function renderLayout(opts: {
     .pagination { display: flex; justify-content: center; gap: 10px; margin-top: 26px; }
     .site-footer { border-top: 1px solid var(--border); padding: 28px 0; color: var(--muted); font-size: 0.85rem; }
     .footer-inner { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; }
+    .footer-brand { display: inline-flex; align-items: center; gap: 10px; }
+    .footer-logo { width: 28px; height: 28px; border-radius: 8px; display: block; object-fit: cover; flex-shrink: 0; }
     .footer-links { display: flex; flex-wrap: wrap; gap: 12px; }
     .footer-links a { padding: 6px 4px; display: inline-block; }
     .footer-links a:hover { color: #fff; }
     pre.terms-text { white-space: pre-wrap; font-family: inherit; background: var(--surface-alt); padding: 16px; border-radius: 12px; border: 1px solid var(--border); color: var(--muted); font-size: 0.88rem; }
+    @media (max-width: 768px) {
+      .nav-bar { min-height: 58px; padding: 8px 0; gap: 10px; }
+      .nav-mobile-actions { display: inline-flex; }
+      .nav-cta-mobile { padding: 8px 12px !important; font-size: 0.82rem; white-space: nowrap; }
+      .nav-links { display: none; width: 100%; flex-direction: column; align-items: stretch; gap: 4px; padding: 10px 0 6px; border-top: 1px solid var(--border); }
+      .nav-links.is-open { display: flex; }
+      .nav-links a { display: block; width: 100%; padding: 10px 12px; border-radius: 10px; }
+      .nav-links a:hover { background: var(--surface-alt); }
+      .nav-links .nav-cta-desktop { text-align: center; margin-top: 4px; padding: 10px 14px !important; }
+      .footer-inner { flex-direction: column; align-items: stretch; gap: 18px; }
+      .footer-brand { padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+      .footer-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px; }
+      .footer-links a { padding: 6px 0; }
+    }
+    @media (max-width: 640px) {
+      main { padding: 20px 0 48px; }
+      .hero { padding: 24px 18px; border-radius: 18px; }
+      .plan-card { padding: 18px; }
+      .plan-card code { overflow-wrap: anywhere; }
+      .filter-form { flex-direction: column; }
+      .filter-form .input, .filter-form .select, .filter-form .btn { width: 100%; flex: 1 1 auto; }
+      .hero .btn-row { flex-direction: column; align-items: stretch; }
+    }
   </style>
 </head>
 <body>
@@ -295,13 +323,23 @@ function renderLayout(opts: {
         <img class="brand-logo" src="/brand/logo-72.png" alt="" width="34" height="34" decoding="async" />
         <span>AuraWall</span>
       </a>
-      <nav class="nav-links" aria-label="Navegação principal">
+      <div class="nav-mobile-actions">
+        <a class="nav-cta nav-cta-mobile" href="/#download">Baixar</a>
+        <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="site-nav" aria-label="Abrir menu de navegação">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <line x1="4" y1="7" x2="20" y2="7"></line>
+            <line x1="4" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="17" x2="20" y2="17"></line>
+          </svg>
+        </button>
+      </div>
+      <nav class="nav-links" id="site-nav" aria-label="Navegação principal">
         <a href="/">Início</a>
         <a href="/galeria">Catálogo Web</a>
         <a href="/pro">AuraWall Pro</a>
         <a href="/sobre">Sobre</a>
         <a href="/contato">Contato</a>
-        <a class="nav-cta" href="/#download">Baixar App</a>
+        <a class="nav-cta nav-cta-desktop" href="/#download">Baixar App</a>
       </nav>
     </div>
   </header>
@@ -312,17 +350,37 @@ function renderLayout(opts: {
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <div>© ${new Date().getFullYear()} AuraWall Studio — Windows & Linux Desktop</div>
-      <div class="footer-links">
+      <div class="footer-brand">
+        <img class="footer-logo" src="/brand/logo-72.png" alt="" width="28" height="28" decoding="async" />
+        <span>© ${new Date().getFullYear()} AuraWall Studio — Windows & Linux Desktop</span>
+      </div>
+      <nav class="footer-links" aria-label="Links do rodapé">
         <a href="/galeria">Catálogo</a>
         <a href="/pro">AuraWall Pro</a>
         <a href="/privacidade">Privacidade & AdSense</a>
         <a href="/termos">Termos & DMCA</a>
         <a href="/sobre">Sobre</a>
         <a href="/contato">Contato</a>
-      </div>
+      </nav>
     </div>
   </footer>
+  <script>
+    (() => {
+      const btn = document.querySelector('.nav-toggle');
+      const nav = document.getElementById('site-nav');
+      if (!btn || !nav) return;
+      const setOpen = (open) => {
+        nav.classList.toggle('is-open', open);
+        btn.setAttribute('aria-expanded', String(open));
+        btn.setAttribute('aria-label', open ? 'Fechar menu de navegação' : 'Abrir menu de navegação');
+      };
+      btn.addEventListener('click', () => setOpen(!nav.classList.contains('is-open')));
+      nav.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setOpen(false)));
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && nav.classList.contains('is-open')) setOpen(false);
+      });
+    })();
+  </script>
 </body>
 </html>`;
 }
