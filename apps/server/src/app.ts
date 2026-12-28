@@ -201,9 +201,15 @@ export function createApp(options: CreateAppOptions) {
   if (publicDir) {
     app.use(
       express.static(publicDir, {
-        maxAge: '7d',
-        setHeaders: (res) => {
+        maxAge: '30d',
+        setHeaders: (res, filePath) => {
           res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+          const normalized = filePath.replace(/\\/g, '/');
+          if (normalized.includes('/brand/')) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          } else {
+            res.setHeader('Cache-Control', 'public, max-age=2592000');
+          }
         },
       })
     );
@@ -369,6 +375,58 @@ export function createApp(options: CreateAppOptions) {
 
   app.get('/contato', (req, res) => {
     res.type('html').send(renderContactPage(buildWebConfig(req)));
+  });
+
+  app.get('/robots.txt', (req, res) => {
+    const baseUrl = resolveRequestBaseUrl(req, options.publicBaseUrl).replace(/\/+$/, '');
+    res
+      .type('text/plain')
+      .send(`User-agent: *\nAllow: /\nSitemap: ${baseUrl}/sitemap.xml\n`);
+  });
+
+  app.get('/sitemap.xml', (req, res) => {
+    const baseUrl = resolveRequestBaseUrl(req, options.publicBaseUrl).replace(/\/+$/, '');
+    const escapeXml = (val: string) =>
+      val
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&apos;');
+
+    const staticPaths = ['/', '/galeria', '/pro', '/sobre', '/contato', '/privacidade', '/termos'];
+    const urls: Array<{ loc: string; lastmod?: string }> = staticPaths.map((p) => ({
+      loc: `${baseUrl}${p}`,
+    }));
+
+    const maxDynamic = 500;
+    let collected = 0;
+    for (let page = 1; collected < maxDynamic && page <= 12; page += 1) {
+      const batch = repo.listWallpapers({ sort: 'recent', page, limit: 48 }, baseUrl);
+      if (batch.items.length === 0) break;
+      for (const item of batch.items) {
+        if (collected >= maxDynamic) break;
+        urls.push({
+          loc: `${baseUrl}/wallpaper/${encodeURIComponent(item.id)}`,
+          lastmod: item.createdAt ? item.createdAt.slice(0, 10) : undefined,
+        });
+        collected += 1;
+      }
+      if (page >= batch.totalPages) break;
+    }
+
+    const xml = [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+      ...urls.map((entry) =>
+        entry.lastmod
+          ? `  <url><loc>${escapeXml(entry.loc)}</loc><lastmod>${escapeXml(entry.lastmod)}</lastmod></url>`
+          : `  <url><loc>${escapeXml(entry.loc)}</loc></url>`
+      ),
+      '</urlset>',
+    ].join('\n');
+
+    res.type('application/xml').send(`${xml}\n`);
   });
 
   app.get('/ads.txt', (_req, res) => {

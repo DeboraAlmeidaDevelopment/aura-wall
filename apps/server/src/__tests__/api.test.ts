@@ -73,8 +73,10 @@ describe('AuraWall Community API', () => {
     expect(rootHtml).toContain('twitter:card');
     expect(rootHtml).toContain('application/ld+json');
     expect(rootHtml).toContain('/brand/og-image.jpg');
-    expect(rootHtml).toContain('/brand/logo-192.png');
+    expect(rootHtml).toContain('/brand/logo-72.png');
     expect(rootHtml).toContain('/favicon.ico');
+    expect(rootHtml).toContain('aria-label="Buscar wallpapers"');
+    expect(rootHtml).toContain('<h2>Vídeos e GIFs no Plano de Fundo</h2>');
     expect(rootHtml).toContain('pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1234567890123456');
     expect(rootHtml).toContain('/galeria');
     expect(rootHtml).toContain('/privacidade');
@@ -82,8 +84,11 @@ describe('AuraWall Community API', () => {
     for (const assetPath of [
       '/favicon.ico',
       '/brand/og-image.jpg',
+      '/brand/logo-72.png',
       '/brand/logo-512.png',
       '/site.webmanifest',
+      '/robots.txt',
+      '/sitemap.xml',
     ]) {
       const assetRes = await fetch(`${baseUrl}${assetPath}`);
       expect(assetRes.status).toBe(200);

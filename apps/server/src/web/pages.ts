@@ -199,23 +199,28 @@ function renderLayout(opts: {
       --surface-alt: #171e2e;
       --border: #252f45;
       --text: #eef2ff;
-      --muted: #94a3b8;
-      --accent: #6366f1;
-      --accent-hover: #818cf8;
+      --muted: #a6b5cc;
+      --accent: #4f46e5;
+      --accent-hover: #4338ca;
       --cyan: #38bdf8;
       --emerald: #34d399;
     }
     * { box-sizing: border-box; }
     html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: Inter, "Segoe UI", system-ui, -apple-system, sans-serif; line-height: 1.55; }
     a { color: inherit; text-decoration: none; }
+    :focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+    .skip-link { position: absolute; left: -9999px; top: 8px; z-index: 50; background: var(--accent); color: #fff; padding: 10px 16px; border-radius: 10px; font-weight: 600; font-size: 0.88rem; }
+    .skip-link:focus { left: 16px; }
     .container { width: 100%; max-width: 1180px; margin: 0 auto; padding: 0 20px; }
     .site-header { position: sticky; top: 0; z-index: 20; border-bottom: 1px solid var(--border); background: rgba(9, 11, 16, 0.9); backdrop-filter: blur(10px); }
     .nav-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; flex-wrap: wrap; padding: 10px 0; }
     .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.05rem; letter-spacing: -0.02em; }
     .brand-logo { width: 34px; height: 34px; border-radius: 10px; display: block; object-fit: cover; flex-shrink: 0; }
-    .nav-links { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; font-size: 0.9rem; color: var(--muted); }
+    .nav-links { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; font-size: 0.9rem; color: var(--muted); }
+    .nav-links a { padding: 6px 4px; display: inline-block; }
     .nav-links a:hover { color: #fff; }
-    .nav-cta { background: var(--accent); color: #fff !important; padding: 8px 14px; border-radius: 10px; font-weight: 600; font-size: 0.85rem; }
+    .nav-cta { background: var(--accent); color: #fff !important; padding: 8px 14px !important; border-radius: 10px; font-weight: 600; font-size: 0.85rem; }
     .nav-cta:hover { background: var(--accent-hover); }
     main { padding: 32px 0 64px; min-height: 75vh; }
     .hero { padding: 40px 28px; border: 1px solid var(--border); border-radius: 24px; background: radial-gradient(circle at top right, rgba(99,102,241,0.22), transparent 50%), radial-gradient(circle at bottom left, rgba(56,189,248,0.14), transparent 50%), var(--surface); }
@@ -229,15 +234,15 @@ function renderLayout(opts: {
     .btn-primary:hover { background: var(--accent-hover); }
     .btn-secondary { background: var(--surface-alt); border-color: var(--border); color: var(--text); }
     .btn-secondary:hover { border-color: var(--accent); }
-    .btn-pro { background: linear-gradient(135deg, #f59e0b, #ea580c); color: #fff; }
-    .btn-pro:hover { filter: brightness(1.08); }
+    .btn-pro { background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #090b10; font-weight: 700; }
+    .btn-pro:hover { filter: brightness(1.06); }
     .section { margin-top: 38px; }
     .section-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
     .section-head h2 { margin: 0; font-size: 1.45rem; letter-spacing: -0.02em; }
     .section-head p { margin: 4px 0 0; color: var(--muted); font-size: 0.92rem; }
     .features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; margin-top: 24px; }
     .card { border: 1px solid var(--border); background: var(--surface); border-radius: 18px; padding: 18px; }
-    .card h3 { margin: 0 0 8px; font-size: 1rem; }
+    .card h2, .card h3 { margin: 0 0 8px; font-size: 1rem; }
     .card p { margin: 0; color: var(--muted); font-size: 0.88rem; }
     .ad-box { margin: 26px 0; border: 1px solid var(--border); background: var(--surface); border-radius: 16px; padding: 14px 18px; }
     .ad-house { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; background: linear-gradient(90deg, rgba(99,102,241,0.12), rgba(56,189,248,0.08)); }
@@ -276,16 +281,18 @@ function renderLayout(opts: {
     .pagination { display: flex; justify-content: center; gap: 10px; margin-top: 26px; }
     .site-footer { border-top: 1px solid var(--border); padding: 28px 0; color: var(--muted); font-size: 0.85rem; }
     .footer-inner { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; }
-    .footer-links { display: flex; flex-wrap: wrap; gap: 16px; }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 12px; }
+    .footer-links a { padding: 6px 4px; display: inline-block; }
     .footer-links a:hover { color: #fff; }
     pre.terms-text { white-space: pre-wrap; font-family: inherit; background: var(--surface-alt); padding: 16px; border-radius: 12px; border: 1px solid var(--border); color: var(--muted); font-size: 0.88rem; }
   </style>
 </head>
 <body>
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
   <header class="site-header">
     <div class="container nav-bar">
       <a class="brand" href="/">
-        <img class="brand-logo" src="/brand/logo-192.png" alt="AuraWall" width="34" height="34" />
+        <img class="brand-logo" src="/brand/logo-72.png" alt="" width="34" height="34" decoding="async" />
         <span>AuraWall</span>
       </a>
       <nav class="nav-links" aria-label="Navegação principal">
@@ -299,7 +306,7 @@ function renderLayout(opts: {
     </div>
   </header>
 
-  <main class="container">
+  <main class="container" id="conteudo">
     ${opts.bodyHtml}
   </main>
 
@@ -358,7 +365,8 @@ function renderCatalogFilters(
 
   return `
     <form class="filter-form" method="GET" action="${escapeHtml(actionPath)}${escapeHtml(anchor)}">
-      <input class="input" type="search" name="q" value="${escapeHtml(
+      <label class="sr-only" for="catalog-search">Buscar wallpapers</label>
+      <input class="input" id="catalog-search" type="search" name="q" aria-label="Buscar wallpapers" value="${escapeHtml(
         qVal
       )}" placeholder="Buscar wallpapers por nome, descrição, tag ou autor..." />
       ${filters.tag ? `<input type="hidden" name="tag" value="${escapeHtml(filters.tag)}" />` : ''}
@@ -377,11 +385,14 @@ function renderCatalogFilters(
     ${tagsHtml}`;
 }
 
-function renderWallpaperCards(items: CommunityWallpaperDto[]): string {
+function renderWallpaperCards(
+  items: CommunityWallpaperDto[],
+  headingTag: 'h2' | 'h3' = 'h3'
+): string {
   if (items.length === 0) {
     return `
       <div class="card" style="text-align:center;padding:38px 20px;">
-        <h3>Nenhum wallpaper encontrado no catálogo ainda</h3>
+        <${headingTag}>Nenhum wallpaper encontrado no catálogo ainda</${headingTag}>
         <p style="margin-top:8px;">
           Abra o aplicativo AuraWall Desktop, importe seu vídeo ou GIF na Biblioteca e publique na aba Comunidade — ele aparecerá aqui automaticamente.
         </p>
@@ -408,7 +419,7 @@ function renderWallpaperCards(items: CommunityWallpaperDto[]): string {
               </div>
               <div class="wp-body">
                 <div>
-                  <h3 class="wp-title">${escapeHtml(item.name)}</h3>
+                  <${headingTag} class="wp-title">${escapeHtml(item.name)}</${headingTag}>
                   <p class="wp-desc">${escapeHtml(
                     item.description || 'Disponível também diretamente na aba Comunidade do AuraWall Desktop.'
                   )}</p>
@@ -454,19 +465,19 @@ export function renderLandingPage(params: {
 
     <section class="features-grid" aria-label="Recursos principais">
       <div class="card">
-        <h3>Vídeos e GIFs no Plano de Fundo</h3>
+        <h2>Vídeos e GIFs no Plano de Fundo</h2>
         <p>Renderização leve acelerada por GPU com suporte a múltiplos monitores (Duplicar, Estender ou por tela).</p>
       </div>
       <div class="card">
-        <h3>Boomerang HD sem Engasgos</h3>
+        <h2>Boomerang HD sem Engasgos</h2>
         <p>Pré-processamento de ida e volta com FFmpeg para loops perfeitos e suaves no desktop e screensaver.</p>
       </div>
       <div class="card">
-        <h3>Pausa Automática Inteligente</h3>
+        <h2>Pausa Automática Inteligente</h2>
         <p>Pausa o papel de parede e suprime a proteção de tela quando você joga ou assiste vídeos em tela cheia.</p>
       </div>
       <div class="card">
-        <h3>Sincronizado com o Aplicativo</h3>
+        <h2>Sincronizado com o Aplicativo</h2>
         <p>Todos os itens listados neste catálogo web também aparecem na aba Comunidade dentro do AuraWall Desktop.</p>
       </div>
     </section>
@@ -479,7 +490,7 @@ export function renderLandingPage(params: {
         </div>
         <a class="btn btn-secondary btn-sm" href="${escapeHtml(
           normalizeUrl(config.releasesPageUrl)
-        )}" target="_blank" rel="noopener">Ver Release no GitHub →</a>
+        )}" target="_blank" rel="noopener noreferrer">Ver Release no GitHub →</a>
       </div>
       <div class="plans-grid">
         <div class="plan-card">
@@ -604,7 +615,7 @@ export function renderCatalogPage(params: {
 
     ${renderAdSlot(config, config.adsenseSlotHeader, 'Anúncio superior do catálogo')}
     ${renderCatalogFilters('/galeria', '', filters, popularTags)}
-    ${renderWallpaperCards(catalog.items)}
+    ${renderWallpaperCards(catalog.items, 'h2')}
     ${renderAdSlot(config, config.adsenseSlotCatalog, 'Anúncio inferior do catálogo')}
 
     <div class="pagination">
@@ -708,7 +719,7 @@ export function renderProPage(config: WebRenderConfig): string {
   const ctaHtml = config.proCheckoutUrl
     ? `<a class="btn btn-pro" href="${escapeHtml(
         normalizeUrl(config.proCheckoutUrl)
-      )}" target="_blank" rel="noopener">Adquirir Licença AuraWall Pro</a>`
+      )}" target="_blank" rel="noopener noreferrer">Adquirir Licença AuraWall Pro</a>`
     : `<a class="btn btn-pro" href="/contato">Solicitar Chave AuraWall Pro</a>`;
 
   const bodyHtml = `
@@ -761,7 +772,7 @@ export function renderPrivacyPage(config: WebRenderConfig): string {
         Este site pode exibir anúncios fornecidos pelo <strong>Google AdSense</strong>. Fornecedores terceiros, incluindo o Google, usam cookies para veicular anúncios com base em visitas anteriores a este ou a outros sites na internet.
       </p>
       <p>
-        O uso de cookies de publicidade permite que o Google e seus parceiros apresentem anúncios aos usuários com base na visita ao AuraWall e/ou outros sites. Você pode desativar a publicidade personalizada acessando as <a href="https://adssettings.google.com" target="_blank" rel="noopener" style="color:var(--cyan);text-decoration:underline;">Configurações de anúncios do Google</a>.
+        O uso de cookies de publicidade permite que o Google e seus parceiros apresentem anúncios aos usuários com base na visita ao AuraWall e/ou outros sites. Você pode desativar a publicidade personalizada acessando as <a href="https://adssettings.google.com" target="_blank" rel="noopener noreferrer" style="color:var(--cyan);text-decoration:underline;">Configurações de anúncios do Google</a>.
       </p>
 
       <h2>2. Dados coletados pelo servidor da Comunidade</h2>
@@ -861,7 +872,7 @@ export function renderContactPage(config: WebRenderConfig): string {
         <li><strong>E-mail de suporte e DMCA:</strong> <a href="mailto:${escapeHtml(
           config.contactEmail
         )}" style="color:var(--cyan);text-decoration:underline;">${escapeHtml(config.contactEmail)}</a></li>
-        <li><strong>Repositório oficial:</strong> <a href="https://github.com/DeboraAlmeidaDevelopment/aura-wall" target="_blank" rel="noopener" style="color:var(--cyan);text-decoration:underline;">github.com/DeboraAlmeidaDevelopment/aura-wall</a></li>
+        <li><strong>Repositório oficial:</strong> <a href="https://github.com/DeboraAlmeidaDevelopment/aura-wall" target="_blank" rel="noopener noreferrer" style="color:var(--cyan);text-decoration:underline;">github.com/DeboraAlmeidaDevelopment/aura-wall</a></li>
       </ul>
     </article>`;
 
