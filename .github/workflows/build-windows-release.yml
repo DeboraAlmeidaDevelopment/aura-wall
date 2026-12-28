@@ -1,0 +1,74 @@
+name: Build Windows Release (NSIS + SignPath)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    name: Build Unsigned Windows Installer
+    runs-on: windows-latest
+    outputs:
+      artifact-id: ${{ steps.upload_unsigned.outputs.artifact-id }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Run tests
+        run: npm run test
+
+      - name: Build Windows NSIS installer (unsigned)
+        run: npm run package:win
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      - name: Upload unsigned Windows installer artifact
+        id: upload_unsigned
+        uses: actions/upload-artifact@v4
+        with:
+          name: aurawall-windows-unsigned
+          path: apps/desktop/release/AuraWall-Setup-*.exe
+          if-no-files-found: error
+
+  sign-windows:
+    name: Sign Windows Installer with SignPath
+    needs: build-windows
+    runs-on: ubuntu-latest
+    if: ${{ vars.SIGNPATH_ENABLED == 'true' }}
+
+    steps:
+      - name: Submit signing request to SignPath
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'aurawall' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
+          github-artifact-id: ${{ needs.build-windows.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: signed-windows
+
+      - name: Upload signed Windows installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: aurawall-windows-signed
+          path: signed-windows/*.exe
+          if-no-files-found: error

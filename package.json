@@ -2,6 +2,7 @@
   "name": "aura-wall-monorepo",
   "version": "1.0.3",
   "private": true,
+  "license": "MIT",
   "description": "AuraWall - Papel de parede animado (GIF/Vídeo), proteção de tela e galeria comunitária para Windows / Microsoft Store",
   "workspaces": [
     "packages/shared",

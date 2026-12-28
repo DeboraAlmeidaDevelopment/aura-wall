@@ -51,3 +51,12 @@ npm run typecheck
 npm run test
 npm run build
 ```
+
+## Code Signing & License
+
+- **License:** [MIT License](./LICENSE)
+- **Code Signing Policy:** [CODE-SIGNING-POLICY.md](./CODE-SIGNING-POLICY.md)
+- **Security Policy:** [SECURITY.md](./SECURITY.md)
+- **Privacy Policy:** [https://aura-wall.com.br/privacidade](https://aura-wall.com.br/privacidade)
+
+Free code signing provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
