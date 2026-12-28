@@ -43,6 +43,9 @@ appx:
   customExtensionsPath: build/appx-extensions.xml
 nsis:
   artifactName: "AuraWall-Setup-${version}-x64.${ext}"
+  installerIcon: build/icon.ico
+  uninstallerIcon: build/icon.ico
+  installerHeaderIcon: build/icon.ico
   oneClick: false
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true

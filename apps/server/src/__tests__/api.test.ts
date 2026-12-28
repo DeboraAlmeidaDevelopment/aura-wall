@@ -65,10 +65,10 @@ describe('AuraWall Community API', () => {
     const rootHtml = await htmlRootRes.text();
     expect(rootHtml).toContain('AuraWall');
     expect(rootHtml).toContain('id="download"');
-    expect(rootHtml).toContain('AuraWall-Setup-1.0.1-x64.exe');
-    expect(rootHtml).toContain('aurawall_1.0.1_amd64.deb');
-    expect(rootHtml).toContain('AuraWall-1.0.1-x86_64.AppImage');
-    expect(rootHtml).toContain('aurawall_1.0.1_amd64.snap');
+    expect(rootHtml).toContain('AuraWall-Setup-1.0.2-x64.exe');
+    expect(rootHtml).toContain('aurawall_1.0.2_amd64.deb');
+    expect(rootHtml).toContain('AuraWall-1.0.2-x86_64.AppImage');
+    expect(rootHtml).toContain('aurawall_1.0.2_amd64.snap');
     expect(rootHtml).toContain('og:image');
     expect(rootHtml).toContain('twitter:card');
     expect(rootHtml).toContain('application/ld+json');
