@@ -69,6 +69,7 @@ describe('AuraWall Community API', () => {
     expect(rootHtml).toContain('aurawall_1.0.3_amd64.deb');
     expect(rootHtml).toContain('AuraWall-1.0.3-x86_64.AppImage');
     expect(rootHtml).toContain('aurawall_1.0.3_amd64.snap');
+    expect(rootHtml).toContain('SignPath Foundation');
     expect(rootHtml).toContain('og:image');
     expect(rootHtml).toContain('twitter:card');
     expect(rootHtml).toContain('application/ld+json');

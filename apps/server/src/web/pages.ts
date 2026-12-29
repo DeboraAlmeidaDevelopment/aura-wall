@@ -563,6 +563,7 @@ export function renderLandingPage(params: {
             )}" download>Baixar .exe (Windows)</a>
           </div>
           <p style="margin:10px 0 0;color:var(--muted);font-size:0.8rem;">Como o instalador <code>.exe</code> ainda não possui certificado pago, o Windows Defender SmartScreen pode exibir um alerta: clique em <strong>Mais informações</strong> → <strong>Executar assim mesmo</strong>.</p>
+          <p style="margin:8px 0 0;color:var(--muted);font-size:0.8rem;">Assinatura digital Open Source gratuita por <a href="https://signpath.io/" target="_blank" rel="noopener noreferrer" style="color:var(--cyan);text-decoration:underline;">SignPath.io</a>, certificado por <a href="https://signpath.org/" target="_blank" rel="noopener noreferrer" style="color:var(--cyan);text-decoration:underline;">SignPath Foundation</a> (Free code signing provided by SignPath.io, certificate by SignPath Foundation).</p>
         </div>
         <div class="plan-card">
           <h3>Ubuntu / Linux (x64)</h3>
