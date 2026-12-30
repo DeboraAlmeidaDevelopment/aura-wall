@@ -223,7 +223,7 @@ export function createApp(options: CreateAppOptions) {
     },
   });
 
-  const uploadRateLimit = createMemoryRateLimiter(20, 15 * 60 * 1000);
+  const uploadRateLimit = createMemoryRateLimiter(60, 15 * 60 * 1000);
   const reportRateLimit = createMemoryRateLimiter(30, 15 * 60 * 1000);
   const proActivateRateLimit = createMemoryRateLimiter(20, 15 * 60 * 1000);
 
